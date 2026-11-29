@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.aot.hint.BindingReflectionHintsRegistrar;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
+import org.springframework.cloud.kubernetes.commons.KubernetesClientProperties;
 import org.springframework.cloud.kubernetes.commons.config.ConfigMapConfigProperties;
 import org.springframework.cloud.kubernetes.commons.config.RetryProperties;
 import org.springframework.cloud.kubernetes.commons.config.SecretsConfigProperties;
@@ -35,8 +36,8 @@ class KubernetesClientConfigurationPropertiesRuntimeHints implements RuntimeHint
 	@Override
 	public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
 		new BindingReflectionHintsRegistrar().registerReflectionHints(hints.reflection(),
-				ConfigMapConfigProperties.class, SecretsConfigProperties.class, RetryProperties.class,
-				SourceConfigProperties.Source.class);
+				KubernetesClientProperties.class, ConfigMapConfigProperties.class, SecretsConfigProperties.class,
+				RetryProperties.class, SourceConfigProperties.Source.class);
 	}
 
 }

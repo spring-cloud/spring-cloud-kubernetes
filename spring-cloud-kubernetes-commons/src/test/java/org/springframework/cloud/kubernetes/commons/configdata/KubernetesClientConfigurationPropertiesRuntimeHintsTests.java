@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.predicate.RuntimeHintsPredicates;
+import org.springframework.cloud.kubernetes.commons.KubernetesClientProperties;
 import org.springframework.cloud.kubernetes.commons.config.ConfigMapConfigProperties;
 import org.springframework.cloud.kubernetes.commons.config.RetryProperties;
 import org.springframework.cloud.kubernetes.commons.config.SecretsConfigProperties;
@@ -33,14 +34,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KubernetesClientConfigurationPropertiesRuntimeHintsTests {
 
 	@Test
-	void registersConstructorBindingHints() {
+	void registersConstructorAndRecordComponentHints() {
 		RuntimeHints hints = new RuntimeHints();
 		new KubernetesClientConfigurationPropertiesRuntimeHints().registerHints(hints, getClass().getClassLoader());
 
+		assertConstructorHint(hints, KubernetesClientProperties.class);
 		assertConstructorHint(hints, ConfigMapConfigProperties.class);
 		assertConstructorHint(hints, SecretsConfigProperties.class);
 		assertConstructorHint(hints, RetryProperties.class);
 		assertConstructorHint(hints, SourceConfigProperties.Source.class);
+		assertRecordComponentAccessors(hints, KubernetesClientProperties.class);
 		assertRecordComponentAccessors(hints, RetryProperties.class);
 		assertRecordComponentAccessors(hints, SourceConfigProperties.Source.class);
 	}
