@@ -6,7 +6,9 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/workflows/composites/*"
     target-branch: "main"
     exclude-paths:
       - ".github/workflows/release-train-test.yml"
@@ -19,10 +21,11 @@ updates:
       interval: daily
     target-branch: main
     ignore:
-      # ignore major updates
+      # only upgrade by patch
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
+          - version-update:semver-minor
   - package-ecosystem: npm
     target-branch: docs-build
     directory: /
@@ -34,7 +37,9 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/workflows/composites/*"
     target-branch: "5.0.x"
     exclude-paths:
       - ".github/workflows/release-train-test.yml"
