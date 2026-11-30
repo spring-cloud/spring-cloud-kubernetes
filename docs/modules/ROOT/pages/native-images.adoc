@@ -38,3 +38,19 @@ mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuratio
     -Dspring-boot.build-image.cleanCache=true \
     '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.kubernetes.configuration.watcher.ha.enabled=true'
 ----
+
+== Config Server
+
+Config Server includes Kubernetes ConfigMap support by default, secrets can be opted in via : `spring.cloud.kubernetes.secrets.enabled=true`. Refresh is not supported at all, as such we need to also disable it via : `spring.cloud.refresh.enabled=false`. Configuration changes made after startup will not take effect until the Config Server restarts.
+
+Here is a typical command to build the AOT image:
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configserver \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false'
+----
+
+The Config Server's packaged `application.yaml` sets `server.port=8888`.
