@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>org.springframework.cloud</groupId>
 		<artifactId>spring-cloud-kubernetes</artifactId>
-		<version>5.1.0-SNAPSHOT</version>
+		<version>5.1.1-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>spring-cloud-kubernetes-integration-tests</artifactId>
@@ -89,6 +89,9 @@
 
 		<!-- configuration watcher is based on k8s-client, there's no fabric8 counterpart -->
 		<module>spring-cloud-kubernetes-k8s-client-configuration-watcher</module>
+
+		<!-- Config Server native image -->
+		<module>spring-cloud-kubernetes-k8s-client-configserver</module>
 
 		<!-- config watcher reload, using kafka and configmap -->
 		<module>spring-cloud-kubernetes-k8s-client-kafka-configmap-reload</module>
