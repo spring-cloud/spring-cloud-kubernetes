@@ -39,6 +39,20 @@ mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuratio
     '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.kubernetes.configuration.watcher.ha.enabled=true'
 ----
 
+== Discovery Server
+
+Build Discovery Server as a native image with the `native` Maven profile:
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-discoveryserver \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.http.discovery.catalog.watcher.enabled=true'
+----
+
+The root `native` profile runs Spring AOT with Kubernetes as the cloud platform and `default` as the client namespace. The command enables the HTTP catalog watcher during AOT, so its beans are included in the native image.
+
 == Config Server
 
 Config Server includes Kubernetes ConfigMap support by default, secrets can be opted in via : `spring.cloud.kubernetes.secrets.enabled=true`. Refresh is not supported at all, as such we need to also disable it via : `spring.cloud.refresh.enabled=false`. Configuration changes made after startup will not take effect until the Config Server restarts.
