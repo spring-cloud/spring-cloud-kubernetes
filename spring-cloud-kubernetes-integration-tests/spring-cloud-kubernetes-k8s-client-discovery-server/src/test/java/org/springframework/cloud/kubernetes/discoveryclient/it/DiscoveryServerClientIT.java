@@ -31,15 +31,19 @@ import org.junit.jupiter.api.TestMethodOrder;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.json.BasicJsonTester;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.cloud.client.discovery.ReactiveDiscoveryClient;
 import org.springframework.cloud.kubernetes.commons.discovery.DefaultKubernetesServiceInstance;
 import org.springframework.cloud.kubernetes.commons.discovery.KubernetesDiscoveryProperties;
+import org.springframework.cloud.kubernetes.integration.tests.commons.Commons;
 import org.springframework.cloud.kubernetes.integration.tests.commons.k3s.NativeClientIntegrationTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.web.reactive.function.client.WebClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -60,6 +64,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 				serviceAccountNamespace = "default", roleBindingNamespaces = { "left", "right" }),
 		deployDiscoverServer = true)
 class DiscoveryServerClientIT extends DiscoveryServerClientBase {
+
+	private static final BasicJsonTester BASIC_JSON_TESTER = new BasicJsonTester(DiscoveryServerClientIT.class);
 
 	@TestBean
 	private ApiClient apiClient;
@@ -126,6 +132,26 @@ class DiscoveryServerClientIT extends DiscoveryServerClientBase {
 			.map(DefaultKubernetesServiceInstance::getNamespace)
 			.toList();
 		assertThat(namespaces).containsExactlyInAnyOrder("left", "right");
+	}
+
+	@Test
+	@Order(3)
+	void testKubernetesClientHealthIndicator() {
+		int nodePort = k8sNativeKubernetesFixture.nodePort("default", "spring-cloud-kubernetes-discoveryserver");
+		String healthResult = Commons.builder()
+			.baseUrl("http://localhost:" + nodePort + "/actuator/health/kubernetes")
+			.build()
+			.method(HttpMethod.GET)
+			.retrieve()
+			.bodyToMono(String.class)
+			.retryWhen(Commons.retrySpec())
+			.block();
+
+		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.status").isEqualTo("UP");
+		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathBooleanValue("$.details.inside").isTrue();
+		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.details.namespace")
+			.isEqualTo("default");
+		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.details.podName").isNotBlank();
 	}
 
 	private static KubernetesDiscoveryProperties kubernetesDiscoveryProperties() {
