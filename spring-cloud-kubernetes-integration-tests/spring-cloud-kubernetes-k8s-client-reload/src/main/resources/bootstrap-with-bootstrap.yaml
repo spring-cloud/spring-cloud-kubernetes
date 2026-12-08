@@ -7,4 +7,4 @@ spring:
         enabled: false
 
   config:
-    import: "file:/tmp/application.properties"
+    import: "optional:file:/tmp/application.properties"
