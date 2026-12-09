@@ -47,7 +47,6 @@ import org.springframework.test.context.TestPropertySource;
  */
 @SpringBootTest(classes = { App.class }, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = { "spring.main.cloud-platform=kubernetes", "spring.profiles.active=three",
-		"spring.cloud.bootstrap.enabled=true",
 		"logging.level.org.springframework.cloud.kubernetes.client.config.reload=debug" })
 @NativeClientIntegrationTest(namespaces = "right")
 class K8sClientConfigMapLabelEventTriggeredIT extends K8sClientReloadBase {
@@ -72,6 +71,8 @@ class K8sClientConfigMapLabelEventTriggeredIT extends K8sClientReloadBase {
 	static void beforeAllLocal(NativeClientKubernetesFixture fixture) {
 
 		KUBERNETES_CLIENT_UTILS_MOCKED_STATIC.when(KubernetesClientUtils::createApiClientForInformerClient)
+			.thenReturn(apiClient());
+		KUBERNETES_CLIENT_UTILS_MOCKED_STATIC.when(KubernetesClientUtils::kubernetesApiClient)
 			.thenReturn(apiClient());
 
 		KUBERNETES_CLIENT_UTILS_MOCKED_STATIC

@@ -1,8 +1,16 @@
 spring:
   application:
     name: event-reload
+  config:
+    import: kubernetes:
   cloud:
     kubernetes:
+      config:
+        sources:
+          - namespace: right
+            name: right-configmap
+          - namespace: right
+            name: right-configmap-with-label
       reload:
         enabled: true
         strategy: refresh
