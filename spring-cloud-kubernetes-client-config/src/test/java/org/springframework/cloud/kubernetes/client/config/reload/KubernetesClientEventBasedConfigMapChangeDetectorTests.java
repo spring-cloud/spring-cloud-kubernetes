@@ -45,7 +45,9 @@ import org.springframework.mock.env.MockPropertySource;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static io.kubernetes.client.informer.EventType.ADDED;
@@ -95,6 +97,7 @@ class KubernetesClientEventBasedConfigMapChangeDetectorTests {
 			.items(List.of(myConfigMapInitial));
 
 		stubFor(get(urlMatching("^/api/v1/namespaces/default/configmaps.*")).withQueryParam("watch", equalTo("false"))
+			.withoutQueryParam("labelSelector")
 			.withQueryParam("resourceVersion", equalTo("0"))
 			.willReturn(aResponse().withStatus(200).withBody(JSON.serialize(myConfigMapListInitial))));
 
@@ -110,6 +113,7 @@ class KubernetesClientEventBasedConfigMapChangeDetectorTests {
 		Response<V1ConfigMap> watchResponseOne = new Response<>(MODIFIED.name(), myConfigMapChanged);
 
 		stubFor(get(urlMatching("^/api/v1/namespaces/default/configmaps.*")).withQueryParam("watch", equalTo("true"))
+			.withoutQueryParam("labelSelector")
 			.withQueryParam("resourceVersion", equalTo("1"))
 			.willReturn(aResponse().withStatus(200).withBody(JSON.serialize(watchResponseOne))));
 
@@ -125,6 +129,7 @@ class KubernetesClientEventBasedConfigMapChangeDetectorTests {
 		Response<V1ConfigMap> watchResponseTwo = new Response<>(ADDED.name(), newConfigMapAdded);
 
 		stubFor(get(urlMatching("^/api/v1/namespaces/default/configmaps.*")).withQueryParam("watch", equalTo("true"))
+			.withoutQueryParam("labelSelector")
 			.withQueryParam("resourceVersion", equalTo("2"))
 			.willReturn(aResponse().withStatus(200).withBody(JSON.serialize(watchResponseTwo))));
 
@@ -140,6 +145,7 @@ class KubernetesClientEventBasedConfigMapChangeDetectorTests {
 		Response<V1ConfigMap> watchResponseThree = new Response<>(DELETED.name(), newConfigMapDeleted);
 
 		stubFor(get(urlMatching("^/api/v1/namespaces/default/configmaps.*")).withQueryParam("watch", equalTo("true"))
+			.withoutQueryParam("labelSelector")
 			.withQueryParam("resourceVersion", equalTo("3"))
 			.willReturn(aResponse().withStatus(200).withBody(JSON.serialize(watchResponseThree))));
 
@@ -183,6 +189,9 @@ class KubernetesClientEventBasedConfigMapChangeDetectorTests {
 		Awaitilities.awaitUntil(10, 1000, () -> onEventCalls[0] == 4);
 
 		changeDetector.shutdown();
+
+		verify(0, getRequestedFor(urlMatching("^/api/v1/namespaces/default/configmaps.*"))
+			.withQueryParam("labelSelector", WireMock.anything()));
 
 	}
 
