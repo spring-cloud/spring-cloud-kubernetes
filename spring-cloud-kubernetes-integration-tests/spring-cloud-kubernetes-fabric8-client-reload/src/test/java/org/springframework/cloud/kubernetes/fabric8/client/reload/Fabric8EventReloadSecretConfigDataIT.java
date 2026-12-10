@@ -22,9 +22,7 @@ import java.util.Map;
 import io.fabric8.kubernetes.api.model.ObjectMetaBuilder;
 import io.fabric8.kubernetes.api.model.Secret;
 import io.fabric8.kubernetes.api.model.SecretBuilder;
-import io.fabric8.kubernetes.client.Config;
 import io.fabric8.kubernetes.client.KubernetesClient;
-import io.fabric8.kubernetes.client.KubernetesClientBuilder;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -76,24 +74,7 @@ class Fabric8EventReloadSecretConfigDataIT extends Fabric8EventReloadBase {
 
 	@BeforeAll
 	static void beforeAllLocal(Fabric8ClientKubernetesFixture fabric8KubernetesFixture, K3sContainer container) {
-
-		// set system properties very early, so that when
-		// 'Fabric8ConfigDataLocationResolver'
-		// loads KubernetesClient from Config, these would be already present
-		Config config = Config.fromKubeconfig(container.getKubeConfigYaml());
-		String caCertData = config.getCaCertData();
-		String clientCertData = config.getClientCertData();
-		String clientKeyData = config.getClientKeyData();
-		String clientKeyAlgo = config.getClientKeyAlgo();
-		String clientKeyPass = config.getClientKeyPassphrase();
-		String masterUrl = new KubernetesClientBuilder().withConfig(config).build().getConfiguration().getMasterUrl();
-
-		System.setProperty(Config.KUBERNETES_MASTER_SYSTEM_PROPERTY, masterUrl);
-		System.setProperty(Config.KUBERNETES_CA_CERTIFICATE_DATA_SYSTEM_PROPERTY, caCertData);
-		System.setProperty(Config.KUBERNETES_CLIENT_CERTIFICATE_DATA_SYSTEM_PROPERTY, clientCertData);
-		System.setProperty(Config.KUBERNETES_CLIENT_KEY_DATA_SYSTEM_PROPERTY, clientKeyData);
-		System.setProperty(Config.KUBERNETES_CLIENT_KEY_ALGO_SYSTEM_PROPERTY, clientKeyAlgo);
-		System.setProperty(Config.KUBERNETES_CLIENT_KEY_PASSPHRASE_SYSTEM_PROPERTY, clientKeyPass);
+		configureConfigDataKubernetesClient(container);
 
 		leftSecret = configDataSecret(LEFT_NAMESPACE, "left.value=left-initial", Map.of());
 		rightSecret = configDataSecret(RIGHT_NAMESPACE, "right.value=right-initial", Map.of());
@@ -144,12 +125,10 @@ class Fabric8EventReloadSecretConfigDataIT extends Fabric8EventReloadBase {
 
 	private static Secret configDataSecret(String namespace, String properties, Map<String, String> labels) {
 		return new SecretBuilder()
-			.withMetadata(new ObjectMetaBuilder().withName(SECRET_NAME)
-				.withNamespace(namespace)
-				.withLabels(labels)
-				.build())
-			.withData(Map.of(Constants.APPLICATION_PROPERTIES,
-					Base64.getEncoder().encodeToString(properties.getBytes())))
+			.withMetadata(
+					new ObjectMetaBuilder().withName(SECRET_NAME).withNamespace(namespace).withLabels(labels).build())
+			.withData(
+					Map.of(Constants.APPLICATION_PROPERTIES, Base64.getEncoder().encodeToString(properties.getBytes())))
 			.build();
 	}
 
