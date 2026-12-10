@@ -16,7 +16,6 @@
 
 package org.springframework.cloud.kubernetes.fabric8.client.reload;
 
-import java.io.InputStream;
 import java.util.Base64;
 import java.util.Map;
 
@@ -26,7 +25,6 @@ import io.fabric8.kubernetes.api.model.SecretBuilder;
 import io.fabric8.kubernetes.client.Config;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientBuilder;
-import io.fabric8.kubernetes.client.utils.Serialization;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -54,18 +52,27 @@ import static org.springframework.cloud.kubernetes.fabric8.client.reload.TestAss
 		"logging.level.org.springframework.cloud.kubernetes.fabric8.config.reload=debug",
 		"spring.cloud.kubernetes.client.namespace=default" })
 @ActiveProfiles("with-secret")
-@Fabric8ClientIntegrationTest
+@Fabric8ClientIntegrationTest(namespaces = { "left", "right" })
 class Fabric8EventReloadSecretConfigDataIT extends Fabric8EventReloadBase {
 
-	private static final String NAMESPACE = "default";
+	private static final String LEFT_NAMESPACE = "left";
 
-	private static Secret secret;
+	private static final String RIGHT_NAMESPACE = "right";
+
+	private static final String SECRET_NAME = "event-reload";
+
+	private static Secret leftSecret;
+
+	private static Secret rightSecret;
 
 	@Autowired
 	private KubernetesClient kubernetesClient;
 
 	@Autowired
-	private SecretProperties secretProperties;
+	private LeftProperties leftProperties;
+
+	@Autowired
+	private RightProperties rightProperties;
 
 	@BeforeAll
 	static void beforeAllLocal(Fabric8ClientKubernetesFixture fabric8KubernetesFixture, K3sContainer container) {
@@ -88,58 +95,62 @@ class Fabric8EventReloadSecretConfigDataIT extends Fabric8EventReloadBase {
 		System.setProperty(Config.KUBERNETES_CLIENT_KEY_ALGO_SYSTEM_PROPERTY, clientKeyAlgo);
 		System.setProperty(Config.KUBERNETES_CLIENT_KEY_PASSPHRASE_SYSTEM_PROPERTY, clientKeyPass);
 
-		InputStream secretStream = fabric8KubernetesFixture.inputStream("manifests/secret.yaml");
-		secret = Serialization.unmarshal(secretStream, Secret.class);
-		secret(Phase.CREATE, fabric8KubernetesFixture, secret, NAMESPACE);
+		leftSecret = configDataSecret(LEFT_NAMESPACE, "left.value=left-initial", Map.of());
+		rightSecret = configDataSecret(RIGHT_NAMESPACE, "right.value=right-initial", Map.of());
+		secret(Phase.CREATE, fabric8KubernetesFixture, leftSecret, LEFT_NAMESPACE);
+		secret(Phase.CREATE, fabric8KubernetesFixture, rightSecret, RIGHT_NAMESPACE);
 	}
 
 	@AfterAll
 	static void afterAllLocal(Fabric8ClientKubernetesFixture fabric8KubernetesFixture) {
-		secret(Phase.DELETE, fabric8KubernetesFixture, secret, NAMESPACE);
+		secret(Phase.DELETE, fabric8KubernetesFixture, leftSecret, LEFT_NAMESPACE);
+		secret(Phase.DELETE, fabric8KubernetesFixture, rightSecret, RIGHT_NAMESPACE);
 	}
 
 	/**
 	 * <pre>
-	 *     - secret with no labels and data: from.secret.properties.key = secret-initial exists in namespace default
-	 *
-	 *     - then we change the secret by adding a label, this in turn does not
-	 *       change the result
-	 *
-	 *     - then we change data inside the secret, and we must see the updated value.
+	 *     - secrets with the same name exist in namespaces left and right, and both are loaded through Config Data
+	 *     - the event detector watches only namespace right
+	 *     - changing metadata on the right Secret without changing its data does not trigger a refresh
+	 *     - changing the right Secret's data triggers a refresh, while the left value remains unchanged
 	 * </pre>
 	 */
 	@Test
 	void test(CapturedOutput output) {
 		assertReloadLogStatements("added secret informer for namespace", "added configmap informer for namespace",
 				output);
-		assertThat(secretProperties.getKey()).isEqualTo("secret-initial");
+		assertThat(leftProperties.getValue()).isEqualTo("left-initial");
+		assertThat(rightProperties.getValue()).isEqualTo("right-initial");
 
-		Secret secret = new SecretBuilder()
-			.withMetadata(new ObjectMetaBuilder().withLabels(Map.of("letter", "a"))
-				.withNamespace("default")
-				.withName("event-reload")
-				.build())
-			.withData(Map.of(Constants.APPLICATION_PROPERTIES,
-					Base64.getEncoder().encodeToString("from.secret.properties.key=secret-initial".getBytes())))
-			.build();
-		replaceSecret(kubernetesClient, secret, NAMESPACE);
+		Secret rightSecretWithSameData = configDataSecret(RIGHT_NAMESPACE, "right.value=right-initial",
+				Map.of("letter", "a"));
+		replaceSecret(kubernetesClient, rightSecretWithSameData, RIGHT_NAMESPACE);
 
 		Awaitilities.awaitUntil(60, 1000,
-				() -> output.getOut().contains("Secret event-reload was updated in namespace default"));
+				() -> output.getOut().contains("Secret event-reload was updated in namespace right"));
 		Awaitilities.awaitUntil(60, 1000,
 				() -> output.getOut().contains("data in Secret has not changed, will not reload"));
 
-		assertThat(secretProperties.getKey()).isEqualTo("secret-initial");
+		assertThat(leftProperties.getValue()).isEqualTo("left-initial");
+		assertThat(rightProperties.getValue()).isEqualTo("right-initial");
 
-		// change data
-		secret = new SecretBuilder()
-			.withMetadata(new ObjectMetaBuilder().withNamespace("default").withName("event-reload").build())
+		Secret rightSecretAfterChange = configDataSecret(RIGHT_NAMESPACE, "right.value=right-after-change",
+				Map.of("letter", "a"));
+		replaceSecret(kubernetesClient, rightSecretAfterChange, RIGHT_NAMESPACE);
+
+		Awaitilities.awaitUntil(60, 1000, () -> rightProperties.getValue().equals("right-after-change"));
+		assertThat(leftProperties.getValue()).isEqualTo("left-initial");
+	}
+
+	private static Secret configDataSecret(String namespace, String properties, Map<String, String> labels) {
+		return new SecretBuilder()
+			.withMetadata(new ObjectMetaBuilder().withName(SECRET_NAME)
+				.withNamespace(namespace)
+				.withLabels(labels)
+				.build())
 			.withData(Map.of(Constants.APPLICATION_PROPERTIES,
-					Base64.getEncoder().encodeToString("from.secret.properties.key=secret-initial-changed".getBytes())))
+					Base64.getEncoder().encodeToString(properties.getBytes())))
 			.build();
-		replaceSecret(kubernetesClient, secret, NAMESPACE);
-
-		Awaitilities.awaitUntil(60, 1000, () -> secretProperties.getKey().equals("secret-initial-changed"));
 	}
 
 }
