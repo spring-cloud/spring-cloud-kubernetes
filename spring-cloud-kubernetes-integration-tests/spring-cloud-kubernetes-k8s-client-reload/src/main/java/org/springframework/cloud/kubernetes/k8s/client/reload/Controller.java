@@ -27,21 +27,13 @@ public class Controller {
 
 	private final ConfigMapProperties configMapProperties;
 
-	private final SecretProperties secretsProperties;
-
-	public Controller(ConfigMapProperties configMapProperties, SecretProperties secretsProperties) {
+	public Controller(ConfigMapProperties configMapProperties) {
 		this.configMapProperties = configMapProperties;
-		this.secretsProperties = secretsProperties;
 	}
 
 	@GetMapping("/configmap")
 	public String key() {
 		return configMapProperties.getKey();
-	}
-
-	@GetMapping("/secret")
-	public String secret() {
-		return secretsProperties.getKey();
 	}
 
 }

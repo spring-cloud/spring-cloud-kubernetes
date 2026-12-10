@@ -23,7 +23,6 @@ import io.kubernetes.client.openapi.ApiClient;
 import io.kubernetes.client.openapi.apis.CoreV1Api;
 import io.kubernetes.client.openapi.models.V1ConfigMap;
 import io.kubernetes.client.openapi.models.V1Deployment;
-import io.kubernetes.client.openapi.models.V1Secret;
 import io.kubernetes.client.openapi.models.V1Service;
 import io.kubernetes.client.util.Config;
 import org.junit.jupiter.api.BeforeAll;
@@ -101,23 +100,6 @@ abstract class K8sClientReloadBase {
 		else {
 			fixture.deleteAndWait(namespace, configMap, null);
 			fixture.deleteAndWait(namespace, deployment, service);
-		}
-
-	}
-
-	protected static void manifestsSecret(Phase phase, NativeClientKubernetesFixture fixture) {
-
-		V1Secret secret = fixture.yaml("mount/secret.yaml", V1Secret.class);
-		V1Deployment deployment = fixture.yaml("mount/deployment-with-secret.yaml", V1Deployment.class);
-		V1Service service = fixture.yaml("mount/service-with-secret.yaml", V1Service.class);
-
-		if (phase.equals(Phase.CREATE)) {
-			fixture.createAndWait("default", null, secret);
-			fixture.createAndWait("default", deployment, service, true);
-		}
-		else {
-			fixture.deleteAndWait("default", null, secret);
-			fixture.deleteAndWait("default", deployment, service);
 		}
 
 	}
