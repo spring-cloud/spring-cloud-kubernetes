@@ -1,8 +1,10 @@
 spring:
+  main:
+    cloud-platform: kubernetes
   application:
     name: event-reload
   config:
-    import: kubernetes:
+    import: "kubernetes:"
   cloud:
     kubernetes:
       config:

@@ -46,7 +46,7 @@ import org.springframework.test.context.TestPropertySource;
  * @author wind57
  */
 @SpringBootTest(classes = { App.class }, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@TestPropertySource(properties = { "spring.main.cloud-platform=kubernetes", "spring.profiles.active=three",
+@TestPropertySource(properties = { "spring.profiles.active=three",
 		"logging.level.org.springframework.cloud.kubernetes.client.config.reload=debug" })
 @NativeClientIntegrationTest(namespaces = "right")
 class K8sClientConfigMapLabelEventTriggeredIT extends K8sClientReloadBase {
