@@ -122,6 +122,25 @@ jobs:
         with:
           jdk-version: ${{ env.JDK_VERSION }}
 
+      # Commercial builds only: blackhole makes Maven Central unreachable, so a build that bypasses the
+      # mirror fails instead of silently downloading from Central, and the mirror routes Maven, the mvnw
+      # distribution and Gradle through COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL (an organization variable of
+      # the commercial repositories). This workflow is shared with the OSS repository, where both are
+      # skipped. They are also skipped on pull requests: those use GitHub-hosted runners, which commercial
+      # Artifactory (and so the mirror) refuses. Credentials are those exported by 'set env variables'
+      # above, unless dedicated MAVEN_CENTRAL_MIRROR_* secrets exist.
+      - name: Blackhole Maven Central
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request'
+        uses: spring-io/maven-central-mirror-action/.github/actions/blackhole-maven-central@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+
+      - name: Configure Maven Central mirror
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request' && vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL != ''
+        uses: spring-io/maven-central-mirror-action/.github/actions/maven-central-mirror@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+        with:
+          url: ${{ vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL }}
+          username: ${{ secrets.MAVEN_CENTRAL_MIRROR_USERNAME || env.COMMERCIAL_ARTIFACTORY_USERNAME }}
+          password: ${{ secrets.MAVEN_CENTRAL_MIRROR_PASSWORD || env.COMMERCIAL_ARTIFACTORY_PASSWORD }}
+
       - name: cache local maven repository
         uses: ./.github/workflows/composites/cache
         with:
@@ -226,6 +245,25 @@ jobs:
         with:
           jdk-version: ${{ env.JDK_VERSION }}
 
+      # Commercial builds only: blackhole makes Maven Central unreachable, so a build that bypasses the
+      # mirror fails instead of silently downloading from Central, and the mirror routes Maven, the mvnw
+      # distribution and Gradle through COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL (an organization variable of
+      # the commercial repositories). This workflow is shared with the OSS repository, where both are
+      # skipped. They are also skipped on pull requests: those use GitHub-hosted runners, which commercial
+      # Artifactory (and so the mirror) refuses. Credentials are those exported by 'set env variables'
+      # above, unless dedicated MAVEN_CENTRAL_MIRROR_* secrets exist.
+      - name: Blackhole Maven Central
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request'
+        uses: spring-io/maven-central-mirror-action/.github/actions/blackhole-maven-central@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+
+      - name: Configure Maven Central mirror
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request' && vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL != ''
+        uses: spring-io/maven-central-mirror-action/.github/actions/maven-central-mirror@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+        with:
+          url: ${{ vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL }}
+          username: ${{ secrets.MAVEN_CENTRAL_MIRROR_USERNAME || env.COMMERCIAL_ARTIFACTORY_USERNAME }}
+          password: ${{ secrets.MAVEN_CENTRAL_MIRROR_PASSWORD || env.COMMERCIAL_ARTIFACTORY_PASSWORD }}
+
       - name: pre-test-actions
         uses: ./.github/workflows/composites/pre-test-actions
         with:
@@ -297,6 +335,25 @@ jobs:
         uses: ./.github/workflows/composites/setup-jdk
         with:
           jdk-version: ${{ env.JDK_VERSION }}
+
+      # Commercial builds only: blackhole makes Maven Central unreachable, so a build that bypasses the
+      # mirror fails instead of silently downloading from Central, and the mirror routes Maven, the mvnw
+      # distribution and Gradle through COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL (an organization variable of
+      # the commercial repositories). This workflow is shared with the OSS repository, where both are
+      # skipped. They are also skipped on pull requests: those use GitHub-hosted runners, which commercial
+      # Artifactory (and so the mirror) refuses. Credentials are those exported by 'set env variables'
+      # above, unless dedicated MAVEN_CENTRAL_MIRROR_* secrets exist.
+      - name: Blackhole Maven Central
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request'
+        uses: spring-io/maven-central-mirror-action/.github/actions/blackhole-maven-central@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+
+      - name: Configure Maven Central mirror
+        if: endsWith(github.repository, '-commercial') && github.event_name != 'pull_request' && vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL != ''
+        uses: spring-io/maven-central-mirror-action/.github/actions/maven-central-mirror@49515bbafbcf7a8737aac47f7c9afa53106379a6 # v0.0.1
+        with:
+          url: ${{ vars.COMMERCIAL_MAVEN_CENTRAL_MIRROR_URL }}
+          username: ${{ secrets.MAVEN_CENTRAL_MIRROR_USERNAME || env.COMMERCIAL_ARTIFACTORY_USERNAME }}
+          password: ${{ secrets.MAVEN_CENTRAL_MIRROR_PASSWORD || env.COMMERCIAL_ARTIFACTORY_PASSWORD }}
 
       - name: pre-test-actions
         uses: ./.github/workflows/composites/pre-test-actions
@@ -398,7 +455,7 @@ jobs:
   deploy:
     if: always() && inputs.should-deploy && needs.all-tests-passed.result == 'success'
     needs: [all-tests-passed]
-    uses: spring-cloud/spring-cloud-github-actions/.github/workflows/deploy.yml@5c311f30a39682b7db09afe9930e14ea1b472927 # v1.1.5
+    uses: spring-cloud/spring-cloud-github-actions/.github/workflows/deploy.yml@e912431aa5dfde41f3810848cbc97ba5e6bd7c97 # v1.1.6
     with:
       trigger_ci_on_non_default_branches: false
       branches: ${{ inputs.branch }}
