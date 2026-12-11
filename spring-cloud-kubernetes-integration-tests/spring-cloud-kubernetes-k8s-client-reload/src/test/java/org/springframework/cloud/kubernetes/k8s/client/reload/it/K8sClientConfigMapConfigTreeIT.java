@@ -39,6 +39,17 @@ import static org.springframework.cloud.kubernetes.integration.tests.commons.Com
 import static org.springframework.cloud.kubernetes.integration.tests.commons.Commons.retrySpec;
 
 /**
+ * Run this test against an AOT native image with:
+ *
+ * <pre>
+ * mvn -pl spring-cloud-kubernetes-integration-tests/spring-cloud-kubernetes-k8s-client-reload \
+ *   -Pnative \
+ *   -Dspring-boot.build-image.cleanCache=true \
+ *   '-Dspring-boot.aot.jvmArguments=-Dspring.profiles.active=mount' \
+ *   -am verify \
+ *   -DtestsToRun='org/springframework/cloud/kubernetes/k8s/client/reload/it/K8sClientConfigMapConfigTreeIT.java'
+ * </pre>
+ *
  * @author wind57
  */
 @NativeClientIntegrationTest(

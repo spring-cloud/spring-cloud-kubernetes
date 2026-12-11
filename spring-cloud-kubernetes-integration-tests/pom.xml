@@ -15,6 +15,11 @@
 	<name>Spring Cloud Kubernetes :: Integration Tests</name>
 	<description>Integration tests where SCK applications are run inside a Kubernetes cluster</description>
 
+	<properties>
+		<!-- Integration-test modules are test harnesses; AOT runs on the application images they exercise. -->
+		<spring-boot.aot.skip>true</spring-boot.aot.skip>
+	</properties>
+
 	<build>
 		<plugins>
 
