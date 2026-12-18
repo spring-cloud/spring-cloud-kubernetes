@@ -27,6 +27,7 @@ import io.fabric8.kubernetes.client.utils.Serialization;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.testcontainers.k3s.K3sContainer;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -46,8 +47,7 @@ import static org.springframework.cloud.kubernetes.fabric8.client.reload.TestAss
  * @author wind57
  */
 @TestPropertySource(properties = { "spring.main.cloud-platform=kubernetes",
-		"logging.level.org.springframework.cloud.kubernetes.fabric8.config.reload=debug",
-		"spring.cloud.bootstrap.enabled=true" })
+		"logging.level.org.springframework.cloud.kubernetes.fabric8.config.reload=debug" })
 @ActiveProfiles("three")
 @Fabric8ClientIntegrationTest(namespaces = "right")
 class Fabric8EventReloadInformWithLabelIT extends Fabric8EventReloadBase {
@@ -68,7 +68,8 @@ class Fabric8EventReloadInformWithLabelIT extends Fabric8EventReloadBase {
 	private RightWithLabelsProperties rightWithLabelsProperties;
 
 	@BeforeAll
-	static void beforeAllLocal(Fabric8ClientKubernetesFixture fabric8KubernetesFixture) {
+	static void beforeAllLocal(Fabric8ClientKubernetesFixture fabric8KubernetesFixture, K3sContainer container) {
+		configureConfigDataKubernetesClient(container);
 		InputStream rightConfigMapStream = fabric8KubernetesFixture.inputStream("manifests/right-configmap.yaml");
 		InputStream rightConfigMapWithLabelStream = fabric8KubernetesFixture
 			.inputStream("manifests/right-configmap-with-label.yaml");
@@ -89,7 +90,7 @@ class Fabric8EventReloadInformWithLabelIT extends Fabric8EventReloadBase {
 	/**
 	 * <pre>
 	 * - there is one namespace : right
-	 * - right has two configmaps: right-configmap, right-configmap-with-label
+	 * - Config Data loads right-configmap and right-configmap-with-label
 	 * - we watch the "right" namespace, but enable tagging; which means that only
 	 * right-configmap-with-label triggers changes.
 	 * </pre>
