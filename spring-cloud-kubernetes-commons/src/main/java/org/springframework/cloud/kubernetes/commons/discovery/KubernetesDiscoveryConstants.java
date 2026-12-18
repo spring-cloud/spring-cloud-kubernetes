@@ -85,7 +85,7 @@ public final class KubernetesDiscoveryConstants {
 	/**
 	 * catalog watch delay property name.
 	 */
-	public static final String CATALOG_WATCH_PROPERTY_NAME = "spring.cloud.kubernetes.discovery.catalogServicesWatchDelay";
+	public static final String CATALOG_WATCH_PROPERTY_NAME = "spring.cloud.kubernetes.discovery.catalog-services-watch-delay";
 
 	/**
 	 * default delay for the configuration watcher.
