@@ -1,7 +1,7 @@
-busybox:1.37.0
-istio/istioctl:1.27.8
-istio/proxyv2:1.27.8
-istio/pilot:1.27.8
-confluentinc/confluent-local:8.1.2
-rabbitmq:4.2.6-management
+busybox:1.38.0
+istio/istioctl:1.32.1
+istio/proxyv2:1.32.1
+istio/pilot:1.32.1
+confluentinc/confluent-local:8.4.1
+rabbitmq:4.4.0-management
 wiremock/wiremock:3.13.2-3
