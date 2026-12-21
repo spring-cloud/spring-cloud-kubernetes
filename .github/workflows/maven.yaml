@@ -85,7 +85,7 @@ jobs:
       average_time_per_instance: ${{ steps.test_times_cache_present_init.outputs.average_time_per_instance }}
     steps:
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
       - name: Sanitize branch name for artifacts
@@ -135,7 +135,7 @@ jobs:
         with:
           jdk-version: ${{ env.JDK_VERSION }}
       - name: Show caches
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const caches = await github.rest.actions.getActionsCacheList({
@@ -150,14 +150,14 @@ jobs:
           branch: ${{ env.BRANCH_SAFE }}
       - name: restore test times cache if it exists
         id: restore_test_times_cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/sorted.txt
           key: ${{ runner.os }}-spring-cloud-k8s-jdk${{ env.JDK_VERSION }}-test-times-cache-${{ github.run_id }}
           restore-keys: ${{ runner.os }}-spring-cloud-k8s-jdk${{ env.JDK_VERSION }}-test-times-cache-
       - name: check test times cache exists
         id: check_files
-        uses: andstor/file-existence-action@v3
+        uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3
         with:
           files: /tmp/sorted.txt
       - name: show existing cache of test times
@@ -199,7 +199,7 @@ jobs:
         average_time_per_instance: ["${{ fromJSON(needs.build.outputs.average_time_per_instance) }}"]
     steps:
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
       - name: clean space
@@ -281,7 +281,7 @@ jobs:
         number_of_jobs: [32]
     steps:
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
       - name: clean space
@@ -355,7 +355,7 @@ jobs:
       BRANCH_SAFE: ${{ needs.build.outputs.branch_safe }}
     steps:
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
       - name: compute and save running time of tests
@@ -373,7 +373,7 @@ jobs:
       BRANCH_SAFE: ${{ needs.build.outputs.branch_safe }}
     steps:
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
       - name: compute and save running time of tests
