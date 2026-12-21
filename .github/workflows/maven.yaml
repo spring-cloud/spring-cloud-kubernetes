@@ -93,7 +93,7 @@ jobs:
     steps:
 
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
 
@@ -147,7 +147,7 @@ jobs:
           jdk-version: ${{ env.JDK_VERSION }}
 
       - name: Show caches
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const caches = await github.rest.actions.getActionsCacheList({
@@ -164,7 +164,7 @@ jobs:
 
       - name: restore test times cache if it exists
         id: restore_test_times_cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/sorted.txt
           key: ${{ runner.os }}-spring-cloud-k8s-jdk${{ env.JDK_VERSION }}-test-times-cache-${{ github.run_id }}
@@ -172,7 +172,7 @@ jobs:
 
       - name: check test times cache exists
         id: check_files
-        uses: andstor/file-existence-action@v3
+        uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3
         with:
           files: /tmp/sorted.txt
 
@@ -221,7 +221,7 @@ jobs:
     steps:
 
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
 
@@ -312,7 +312,7 @@ jobs:
     steps:
 
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
 
@@ -395,7 +395,7 @@ jobs:
     steps:
 
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
 
@@ -417,7 +417,7 @@ jobs:
     steps:
 
       - name: checkout project
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch || github.ref }}
 
@@ -455,7 +455,7 @@ jobs:
   deploy:
     if: always() && inputs.should-deploy && needs.all-tests-passed.result == 'success'
     needs: [all-tests-passed]
-    uses: spring-cloud/spring-cloud-github-actions/.github/workflows/deploy.yml@e912431aa5dfde41f3810848cbc97ba5e6bd7c97 # v1.1.6
+    uses: spring-cloud/spring-cloud-github-actions/.github/workflows/deploy.yml@b2f170fb056f65a94f19d4da95a6cd2d979824fd # v1.1.7
     with:
       trigger_ci_on_non_default_branches: false
       branches: ${{ inputs.branch }}

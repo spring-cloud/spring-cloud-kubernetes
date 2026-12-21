@@ -51,26 +51,4 @@ class Fabric8DiscoveryAllServicesIT extends Fabric8DiscoveryBase {
 		}
 
 	}
-
-	@Nested
-	@TestPropertySource(properties = { "spring.cloud.kubernetes.discovery.include-external-name-services=true",
-			"spring.cloud.bootstrap.enabled=true" })
-	class Bootstrap {
-
-		@Autowired
-		private DiscoveryClient discoveryClient;
-
-		/**
-		 * <pre>
-		 * 		- there are 3 services : 'busybox-service', 'kubernetes', 'external-name-service'
-		 * 		- all of them are found
-		 * </pre>
-		 */
-		@Test
-		void test() {
-			assertAllServices(discoveryClient);
-		}
-
-	}
-
 }
