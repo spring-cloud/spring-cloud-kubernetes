@@ -106,8 +106,8 @@ class Fabric8LeaderElectionConcurrentIT {
 		two = new Fabric8LeaderElectionInitiator(CANDIDATE_IDENTITY_TWO, "default", kubernetesClient,
 				leaderElectionConfigTwo, PROPERTIES, () -> true);
 
-		one.stop();
-		two.stop();
+		one.start();
+		two.start();
 
 		// both try to acquire the lock
 		awaitUntil(3, 100, () -> output.getOut()
