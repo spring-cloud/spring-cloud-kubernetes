@@ -73,7 +73,7 @@ abstract class AbstractLeaderElection {
 
 	void stopFutureAndDeleteLease(Fabric8LeaderElectionInitiator initiator) {
 
-		initiator.preDestroy();
+		initiator.stop();
 
 		kubernetesClient.leases()
 			.inNamespace("default")

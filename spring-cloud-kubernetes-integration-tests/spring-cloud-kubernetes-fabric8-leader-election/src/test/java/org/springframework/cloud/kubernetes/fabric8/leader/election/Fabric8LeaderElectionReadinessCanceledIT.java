@@ -58,7 +58,7 @@ class Fabric8LeaderElectionReadinessCanceledIT extends AbstractLeaderElection {
 		awaitUntil(60, 500, () -> output.getOut()
 			.contains("Pod : " + NAME + " in namespace : " + "default is not ready, will retry in one second"));
 
-		initiator.preDestroy();
+		initiator.stop();
 
 		// 1. preDestroy method logs what it will do
 		assertThat(output.getOut()).contains("podReadyFuture will be canceled for : " + NAME);
@@ -77,7 +77,7 @@ class Fabric8LeaderElectionReadinessCanceledIT extends AbstractLeaderElection {
 
 		// we need to call preDestroy again, to make sure that leaderFuture was not
 		// started
-		initiator.preDestroy();
+		initiator.stop();
 
 		// 6. leader election is not started, since readiness does not finish
 		assertThat(output.getOut()).doesNotContain("leaderFuture will be canceled for");
