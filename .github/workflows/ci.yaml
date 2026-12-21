@@ -24,7 +24,7 @@ jobs:
     steps:
       - name: Determine build matrix
         id: determine
-        uses: spring-cloud/spring-cloud-github-actions/.github/actions/determine-matrix@e912431aa5dfde41f3810848cbc97ba5e6bd7c97 # v1.1.6
+        uses: spring-cloud/spring-cloud-github-actions/.github/actions/determine-matrix@b2f170fb056f65a94f19d4da95a6cd2d979824fd # v1.1.7
         with:
           repository: ${{ github.repository }}
           event-name: ${{ github.event_name }}
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Dispatch CI for non-default branches
-        uses: spring-cloud/spring-cloud-github-actions/.github/actions/trigger-branch-ci@e912431aa5dfde41f3810848cbc97ba5e6bd7c97 # v1.1.6
+        uses: spring-cloud/spring-cloud-github-actions/.github/actions/trigger-branch-ci@b2f170fb056f65a94f19d4da95a6cd2d979824fd # v1.1.7
         with:
           non-default-branches: ${{ needs.determine-matrix.outputs.non-default-branches }}
           repository: ${{ github.repository }}
