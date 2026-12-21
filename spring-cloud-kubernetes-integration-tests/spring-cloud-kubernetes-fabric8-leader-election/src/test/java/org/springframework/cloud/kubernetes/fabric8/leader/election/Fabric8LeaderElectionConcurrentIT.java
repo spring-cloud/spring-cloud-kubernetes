@@ -85,8 +85,8 @@ class Fabric8LeaderElectionConcurrentIT {
 
 	@AfterEach
 	void afterEach() {
-		one.preDestroy();
-		two.preDestroy();
+		one.stop();
+		two.stop();
 
 		kubernetesClient.leases()
 			.inNamespace("default")
@@ -106,8 +106,8 @@ class Fabric8LeaderElectionConcurrentIT {
 		two = new Fabric8LeaderElectionInitiator(CANDIDATE_IDENTITY_TWO, "default", kubernetesClient,
 				leaderElectionConfigTwo, PROPERTIES, () -> true);
 
-		one.postConstruct();
-		two.postConstruct();
+		one.stop();
+		two.stop();
 
 		// both try to acquire the lock
 		awaitUntil(3, 100, () -> output.getOut()
