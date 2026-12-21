@@ -51,4 +51,5 @@ class Fabric8DiscoveryAllServicesIT extends Fabric8DiscoveryBase {
 		}
 
 	}
+
 }
