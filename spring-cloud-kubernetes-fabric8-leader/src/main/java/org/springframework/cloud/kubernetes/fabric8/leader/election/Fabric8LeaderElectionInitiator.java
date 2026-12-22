@@ -23,11 +23,10 @@ import java.util.function.BooleanSupplier;
 
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.extended.leaderelection.LeaderElectionConfig;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 
 import org.springframework.cloud.kubernetes.commons.leader.election.LeaderElectionProperties;
 import org.springframework.cloud.kubernetes.commons.leader.election.PodReadyRunner;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.core.log.LogAccessor;
 
 import static java.util.concurrent.Executors.newSingleThreadExecutor;
@@ -39,7 +38,7 @@ import static org.springframework.cloud.kubernetes.commons.leader.election.Leade
 /**
  * @author wind57
  */
-final class Fabric8LeaderElectionInitiator {
+final class Fabric8LeaderElectionInitiator implements SmartLifecycle {
 
 	private static final LogAccessor LOG = new LogAccessor(Fabric8LeaderElectionInitiator.class);
 
@@ -55,13 +54,15 @@ final class Fabric8LeaderElectionInitiator {
 
 	private final boolean waitForPodReady;
 
-	private final ExecutorService podReadyWaitingExecutor;
-
 	private final BooleanSupplier podReadySupplier;
 
 	private volatile CompletableFuture<Void> podReadyFuture;
 
 	private volatile CompletableFuture<?> leaderFuture;
+
+	private volatile boolean running;
+
+	private ExecutorService podReadyWaitingExecutor;
 
 	Fabric8LeaderElectionInitiator(String candidateIdentity, String candidateNamespace,
 			KubernetesClient fabric8KubernetesClient, LeaderElectionConfig leaderElectionConfig,
@@ -73,9 +74,6 @@ final class Fabric8LeaderElectionInitiator {
 		this.waitForPodReady = leaderElectionProperties.waitForPodReady();
 		this.podReadySupplier = podReadySupplier;
 
-		this.podReadyWaitingExecutor = newSingleThreadExecutor(
-				runnable -> new Thread(runnable, "Fabric8LeaderElectionInitiator-" + candidateIdentity));
-
 		this.podReadyRunner = new PodReadyRunner(candidateIdentity, candidateNamespace);
 	}
 
@@ -86,8 +84,15 @@ final class Fabric8LeaderElectionInitiator {
 	 * </pre>
 	 *
 	 */
-	@PostConstruct
-	void postConstruct() {
+	@Override
+	public synchronized void start() {
+		if (running) {
+			return;
+		}
+
+		running = true;
+		podReadyWaitingExecutor = newSingleThreadExecutor(
+				runnable -> new Thread(runnable, "Fabric8LeaderElectionInitiator-" + candidateIdentity));
 
 		LOG.info(() -> "starting leader initiator : " + candidateIdentity);
 
@@ -114,15 +119,22 @@ final class Fabric8LeaderElectionInitiator {
 				}
 			}
 			catch (Exception e) {
-				LOG.error(e, () -> "failure : " + e.getMessage());
+				if (running) {
+					LOG.error(e, () -> "failure : " + e.getMessage());
+				}
 			}
 		});
 
 	}
 
-	@PreDestroy
-	void preDestroy() {
-		LOG.info(() -> "preDestroy called on the leader initiator : " + candidateIdentity);
+	@Override
+	public synchronized void stop() {
+		if (!running) {
+			return;
+		}
+
+		running = false;
+		LOG.info(() -> "stopping leader initiator : " + candidateIdentity);
 
 		if (podReadyFuture != null && !podReadyFuture.isDone()) {
 			// if the task is not running, this has no effect.
@@ -144,12 +156,20 @@ final class Fabric8LeaderElectionInitiator {
 		}
 	}
 
+	@Override
+	public boolean isRunning() {
+		return running;
+	}
+
 	// needed for testing only
 	CompletableFuture<?> leaderFeature() {
 		return leaderFuture;
 	}
 
 	private void startLeaderElection() {
+		if (!running) {
+			return;
+		}
 
 		leaderFuture = fabric8KubernetesClient.leaderElector().withConfig(leaderElectionConfig).build().start();
 
@@ -164,10 +184,10 @@ final class Fabric8LeaderElectionInitiator {
 				}
 				else {
 					LOG.warn(() -> "leader failed with : " + error.getMessage());
-					if (leaderElectionProperties.restartOnFailure()) {
+					if (leaderElectionProperties.restartOnFailure() && running) {
 						LOG.info(() -> "will restart leader election for : " + candidateIdentity);
 						sleep(leaderElectionProperties);
-						podReadyWaitingExecutor.execute(this::startLeaderElection);
+						restartLeaderElection();
 					}
 					else {
 						LOG.warn(() -> "leader election is over for : " + candidateIdentity);
@@ -178,7 +198,7 @@ final class Fabric8LeaderElectionInitiator {
 				// ok is always null; since it does not represent anything, it just passes
 				// the state further
 				LOG.info(() -> "leaderFuture finished normally, will re-start it for : " + candidateIdentity);
-				podReadyWaitingExecutor.execute(this::startLeaderElection);
+				restartLeaderElection();
 			}
 		});
 
@@ -189,6 +209,23 @@ final class Fabric8LeaderElectionInitiator {
 			LOG.warn(() -> "leader election failed for : " + candidateIdentity);
 		}
 
+	}
+
+	/**
+	 * Requests another election. When an election ends while Spring is stopping this
+	 * initiator, either method may get the lock first:
+	 * <ul>
+	 * <li>If {@link #stop()} goes first, this method sees {@code running == false} and
+	 * skips the restart.</li>
+	 * <li>If this method goes first, it submits the task before shutdown. Then
+	 * {@link #stop()} sets {@code running} to {@code false}, and a queued task exits when
+	 * it checks that flag.</li>
+	 * </ul>
+	 */
+	private synchronized void restartLeaderElection() {
+		if (running) {
+			podReadyWaitingExecutor.execute(this::startLeaderElection);
+		}
 	}
 
 }
