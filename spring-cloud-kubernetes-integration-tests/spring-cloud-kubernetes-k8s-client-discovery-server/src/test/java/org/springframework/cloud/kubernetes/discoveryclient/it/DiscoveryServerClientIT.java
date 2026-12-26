@@ -150,7 +150,8 @@ class DiscoveryServerClientIT extends DiscoveryServerClientBase {
 		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathBooleanValue("$.details.inside").isTrue();
 		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.details.namespace")
 			.isEqualTo("default");
-		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.details.podName").isNotBlank();
+		assertThat(BASIC_JSON_TESTER.from(healthResult)).extractingJsonPathStringValue("$.details.podName")
+			.isNotBlank();
 	}
 
 	private static KubernetesDiscoveryProperties kubernetesDiscoveryProperties() {

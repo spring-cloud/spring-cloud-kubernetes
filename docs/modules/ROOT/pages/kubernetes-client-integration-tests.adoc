@@ -1,0 +1,102 @@
+= Kubernetes Client Integration Tests
+
+The Kubernetes client integration tests run against K3s started through Testcontainers. Maven runs the Java test code on the host. The applications under test run as pods in K3s. The Maven module containing an IT and the image it deploys can be different projects.
+
+== How the tests run
+
+Run Maven from the repository root. `verify` reaches the Failsafe integration-test and verification phases. The integration-test parent POM skips ordinary unit tests and selects ITs using `testsToRun`. Use `-DtestsToRun='**/*IT.java'` for all ITs in the selected module or the class name to select one.
+
+`@NativeClientIntegrationTest` starts the K3s fixture and sets up the namespaces, RBAC and optional services requested by the test. Its `withImages` entries identify Spring Cloud images to load. The test or fixture creates the deployments. Configuration Watcher and Discovery Server deployments are set up by the fixture when enabled. The fixture also supports WireMock, BusyBox, Kafka and RabbitMQ.
+
+The annotation name does not make an image native. `-Pnative` enables native image building where the Spring Boot image build is enabled. Most IT modules skip image building and use images built separately. The reload module builds its own application image. The Kafka and RabbitMQ modules each contain an application module and a separate test module.
+
+== Which images to build
+
+[cols="2,3,3",options="header"]
+|===
+|IT module suffix |Application images |Other services
+
+|`k8s-client-catalog-watcher`
+|No application image built by the IT module; watcher runs in the test JVM
+|BusyBox in namespaces `a` and `b`
+
+|`k8s-client-configserver`
+|`spring-cloud-kubernetes-configserver`
+|Kubernetes ConfigMap and RBAC
+
+|`k8s-client-configuration-watcher`
+|`spring-cloud-kubernetes-configuration-watcher`
+|WireMock; HA test deploys two watcher replicas
+
+|`k8s-client-discovery`
+|No application image built by the IT module; discovery runs in the test JVM
+|WireMock, BusyBox or an ExternalName service depending on the test
+
+|`k8s-client-discovery-server`
+|`spring-cloud-kubernetes-discoveryserver`
+|WireMock and cluster-wide RBAC
+
+|`k8s-client-leader-election`
+|No application image built by the IT module
+|Kubernetes API and test fixtures
+
+|`k8s-client-reload`
+|`spring-cloud-kubernetes-k8s-client-reload`; ConfigMap ConfigTree also deploys `spring-cloud-kubernetes-configuration-watcher`
+|Kubernetes ConfigMaps and RBAC
+
+|`k8s-client-kafka-configmap-reload`
+|`kafka-configmap-app` and `spring-cloud-kubernetes-configuration-watcher`
+|Kafka
+
+|`k8s-client-rabbitmq-secret-reload`
+|`rabbitmq-secret-app` and `spring-cloud-kubernetes-configuration-watcher`
+|RabbitMQ
+|===
+
+The module suffixes above follow `spring-cloud-kubernetes-integration-tests/spring-cloud-kubernetes-`. Check the test's `withImages`, `configurationWatcher` and `deployDiscoverServer` settings for the exact deployment. The test application images are distinct from the controller images.
+
+== Building and running a native test
+
+For example, `K8sClientConfigMapConfigTreeIT` uses both the reload application and Configuration Watcher. Build the watcher first if it is not already available. Enable Secrets during AOT if the watcher image needs to monitor Secrets.
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuration-watcher \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true'
+----
+
+Build the reload image with the profile and properties needed by the test. For ConfigTree, the `mount` profile imports the mounted configuration. Activate it during AOT so Spring generates the corresponding bean definitions.
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-integration-tests/spring-cloud-kubernetes-k8s-client-reload \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.profiles.active=mount'
+----
+
+Then run the IT. This command skips the image build and AOT processing in the harness.
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-integration-tests/spring-cloud-kubernetes-k8s-client-reload \
+    -Pnative -Dspring-boot.build-image.skip=true -Dspring-boot.aot.skip=true \
+    verify -DtestsToRun='**/K8sClientConfigMapConfigTreeIT.java'
+----
+
+For other tests, check the application profile used in the deployment. For example, when testing Kafka or RabbitMQ notifications, build Configuration Watcher with `-Dspring.profiles.active=bus-kafka` or `bus-amqp` in `spring-boot.aot.jvmArguments`. The fixture also activates the matching profile in the watcher pod. Runtime environment variables cannot add beans omitted during AOT.
+
+== Image loading and cached archives
+
+The fixture uses the project version as the image tag. `K3sImageLoader` first checks whether the image is already in K3s. In CI it can load an archive from `/tmp/docker/images`. Locally it saves the Docker image to a tar in the Java temporary directory and imports it into K3s. It reuses an existing tar with the same name, even after the Docker image is rebuilt.
+
+After rebuilding an image locally, remove its cached tar before running the test. For example, with project version `5.1.2-SNAPSHOT` and the usual macOS temporary directory
+
+[source,shell]
+----
+rm -f "${TMPDIR%/}/spring-cloud-kubernetes-k8s-client-reload:5.1.2-SNAPSHOT.tar"
+----
+
+Use the actual project version and image name. Remove the corresponding watcher or other application tar too if you rebuilt that image. The cache directory comes from Java's `java.io.tmpdir`, which can differ from `TMPDIR` if configured explicitly. Check the failing pod's `imageID` in K3s while the test is running when you need to verify which image was deployed.

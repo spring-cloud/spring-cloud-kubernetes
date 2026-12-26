@@ -12,6 +12,10 @@
 	<artifactId>spring-cloud-kubernetes-k8s-client-reload</artifactId>
 	<name>${project.artifactId}</name>
 
+	<properties>
+		<spring-boot.aot.skip>false</spring-boot.aot.skip>
+	</properties>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>

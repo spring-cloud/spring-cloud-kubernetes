@@ -29,6 +29,36 @@ The build-time sequence is:
 
 The quotes keep the complete Maven property together in the shell. This is a build-time setting for the AOT-generated bean graph; a Kubernetes environment variable set at runtime cannot add a detector that was left out during AOT processing.
 
+To use Kafka or RabbitMQ for refresh notifications, activate the `bus-kafka` or `bus-amqp` profile, respectively, during AOT processing. This selects `BusRefreshTrigger` instead of `HttpRefreshTrigger` when Spring generates the bean definitions. Activate the same profile in the deployed watcher as well.
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuration-watcher \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.profiles.active=bus-kafka -Dspring.cloud.kubernetes.secrets.enabled=true'
+----
+
+== Running Integration Tests with AOT
+
+See xref:kubernetes-client-integration-tests.adoc[Kubernetes Client Integration Tests] for image requirements, test commands and the local image cache.
+
+Run the following command from the repository root to build and test the Configuration Watcher integration-test module with the native profile:
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-integration-tests/spring-cloud-kubernetes-k8s-client-configuration-watcher \
+    -Pnative \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false' \
+    -am verify \
+    -DtestsToRun='**/*IT.java'
+----
+
+`-Pnative` enables the native-image build. `-am` also builds the selected module's required Maven modules, and `verify` runs the integration-test phase. `-DtestsToRun='**/*IT.java'` selects the integration tests in the selected module.
+
+The properties inside `spring-boot.aot.jvmArguments` are passed to the JVM running Spring AOT. Set properties there when AOT-time conditions need them to include the corresponding beans in the native image. In this example, Secrets support is enabled and refresh is disabled during AOT processing.
+
 Another example is enabling HA for Configuration Watcher. Its HA auto-configuration is conditional on `spring.cloud.kubernetes.configuration.watcher.ha.enabled`, so that property must also be set while `process-aot` runs. Add it to the same `spring-boot.aot.jvmArguments` value:
 
 [source,shell]

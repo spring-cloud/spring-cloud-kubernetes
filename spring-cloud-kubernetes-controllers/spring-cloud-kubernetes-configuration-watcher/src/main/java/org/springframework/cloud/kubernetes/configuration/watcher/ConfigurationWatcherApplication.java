@@ -21,11 +21,13 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration;
 import org.springframework.cloud.function.context.config.ContextFunctionCatalogAutoConfiguration;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.ImportRuntimeHints;
 
 /**
  * @author Ryan Baxter
  */
 @Configuration(proxyBeanMethods = false)
+@ImportRuntimeHints(ConfigurationWatcherRuntimeHints.class)
 @SpringBootApplication(
 		exclude = { ContextFunctionCatalogAutoConfiguration.class, RabbitHealthContributorAutoConfiguration.class })
 public class ConfigurationWatcherApplication {
