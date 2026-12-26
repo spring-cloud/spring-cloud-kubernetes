@@ -65,7 +65,8 @@ public class ConfigReloadAutoConfiguration {
 	@Bean
 	@ConditionalOnMissingBean
 	public ConfigurationUpdateStrategy configurationUpdateStrategy(ConfigReloadProperties properties,
-			ConfigurableApplicationContext ctx, Optional<RestartEndpoint> restarter, ContextRefresher refresher) {
+			ConfigurableApplicationContext ctx, Optional<RestartEndpoint> restarter,
+			Optional<ContextRefresher> refresher) {
 		String strategyName = properties.strategy().name();
 		return switch (properties.strategy()) {
 			case RESTART_CONTEXT -> {
@@ -75,7 +76,11 @@ public class ConfigReloadAutoConfiguration {
 					restarter.get().restart();
 				});
 			}
-			case REFRESH -> new ConfigurationUpdateStrategy(strategyName, refresher::refresh);
+			case REFRESH -> {
+				ContextRefresher contextRefresher = refresher.orElseThrow(
+						() -> new AssertionError("Reload strategy 'refresh' needs spring.cloud.refresh.enabled=true"));
+				yield new ConfigurationUpdateStrategy(strategyName, contextRefresher::refresh);
+			}
 			case SHUTDOWN -> new ConfigurationUpdateStrategy(strategyName, () -> {
 				wait(properties);
 				ctx.close();

@@ -126,6 +126,28 @@ class ConfigReloadAutoConfigurationApplicationContextTests {
 		applicationContextRunner.run(context -> assertThat(context).hasSingleBean(ConfigurationUpdateStrategy.class));
 	}
 
+	/**
+	 * context refresh is disabled, but the 'shutdown' strategy does not need it.
+	 */
+	@Test
+	void testShutdownStrategyRefreshDisabled() {
+		setup("spring.main.cloud-platform=KUBERNETES", "spring.cloud.kubernetes.reload.enabled=true",
+				"spring.cloud.kubernetes.reload.strategy=shutdown", "spring.cloud.refresh.enabled=false");
+		applicationContextRunner.run(context -> assertThat(context).hasSingleBean(ConfigurationUpdateStrategy.class));
+	}
+
+	/**
+	 * context refresh is disabled, and the 'refresh' strategy can not work without it.
+	 */
+	@Test
+	void testRefreshStrategyRefreshDisabled() {
+		setup("spring.main.cloud-platform=KUBERNETES", "spring.cloud.kubernetes.reload.enabled=true",
+				"spring.cloud.kubernetes.reload.strategy=refresh", "spring.cloud.refresh.enabled=false");
+		applicationContextRunner.run(context -> assertThat(context).hasFailed()
+			.getFailure()
+			.hasStackTraceContaining("Reload strategy 'refresh' needs spring.cloud.refresh.enabled=true"));
+	}
+
 	private void setup(String... properties) {
 		applicationContextRunner = new ApplicationContextRunner()
 			.withConfiguration(AutoConfigurations.of(InfoEndpointAutoConfiguration.class,
