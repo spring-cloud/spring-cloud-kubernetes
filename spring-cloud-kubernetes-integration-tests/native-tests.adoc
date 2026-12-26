@@ -1,0 +1,222 @@
+= Running the Kubernetes Client Integration Tests with Native Images
+
+How to build the controller images as native images and run every `k8s-client` integration test. For what each test deploys, see the "Kubernetes Client Integration Tests" page in `docs/modules/ROOT/pages/kubernetes-client-integration-tests.adoc`.
+
+Run everything from the repository root. The commands work in bash and fish.
+
+== Why there are four rounds
+
+Properties and profiles that decide which beans exist must be set when the native image is built. Setting them on the pod is too late. The Configuration Watcher tests need four different sets of beans, so they need four different watcher images. All four use the same image name and tag, so each build replaces the previous one. Finish a round before starting the next.
+
+[cols="1,3,3,2",options="header"]
+|===
+|Round |Watcher image |Tests |Status
+
+|1
+|default
+|`ActuatorRefreshMultipleNamespacesIT`, `DiscoveryServerClientIT`, `ConfigServerNativeIT`, `K8sClientConfigMapConfigTreeIT`
+|not run yet
+
+|2
+|HA
+|`KubernetesClientConfigurationWatcherHaIT`
+|not run yet
+
+|3
+|`bus-kafka` profile
+|`ConfigurationWatcherBusKafkaIT`
+|not run yet
+
+|4
+|`bus-amqp` profile
+|`ConfigurationWatcherBusAmqpIT`
+|not run yet
+|===
+
+`K8sClientConfigMapConfigTreeIT` passed on its own on 2026-12-26 with a native `reload` image.
+
+== Before you start
+
+* **Delete the cached tars after every image build.** The tests save each image as a tar in the Java temporary directory and reuse it, even after the image is rebuilt. The commands below use `$TMPDIR`, which is the usual location on macOS. If it is not set, use the directory from `java.io.tmpdir`, usually `/tmp` on Linux.
+* **Remove the K3s container before every test.** K3s uses fixed ports, so a container that is still there can fail the next test with "port is already allocated". If Testcontainers reuse is enabled, an old container also keeps the old images.
+* **Run one test at a time**, for the same reason.
+* **Update the versions.** `5.1.2-SNAPSHOT` in the tar pattern is the project version. `v1.35.4-k3s1` is the K3s version from `FixedPortsK3sContainer`. Both change over time.
+
+WARNING: The `docker rm -f` command removes every container started from that K3s image, including any you use for something else.
+
+== Round 1: default images
+
+Build the three controllers:
+
+[source,shell]
+----
+mvn -pl ':spring-cloud-kubernetes-configuration-watcher,:spring-cloud-kubernetes-discoveryserver,:spring-cloud-kubernetes-configserver' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false -Dspring.cloud.kubernetes.http.discovery.catalog.watcher.enabled=true'
+----
+
+Build the `reload` test application:
+
+[source,shell]
+----
+mvn -pl ':spring-cloud-kubernetes-k8s-client-reload' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.profiles.active=mount'
+----
+
+Delete the cached tars:
+
+[source,shell]
+----
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+----
+
+Configuration Watcher:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-configuration-watcher' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/ActuatorRefreshMultipleNamespacesIT.java'
+----
+
+Discovery Server:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-discovery-server' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/DiscoveryServerClientIT.java'
+----
+
+Config Server:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-configserver' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/ConfigServerNativeIT.java'
+----
+
+Reload:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-reload' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/K8sClientConfigMapConfigTreeIT.java'
+----
+
+== Round 2: watcher with HA
+
+Build the watcher:
+
+[source,shell]
+----
+mvn -pl ':spring-cloud-kubernetes-configuration-watcher' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false -Dspring.cloud.kubernetes.configuration.watcher.ha.enabled=true'
+----
+
+Delete the cached tars:
+
+[source,shell]
+----
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+----
+
+Run the test:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-configuration-watcher' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/KubernetesClientConfigurationWatcherHaIT.java'
+----
+
+== Round 3: watcher with Kafka
+
+Build the watcher:
+
+[source,shell]
+----
+mvn -pl ':spring-cloud-kubernetes-configuration-watcher' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false -Dspring.profiles.active=bus-kafka'
+----
+
+Build the test application. It is not set up for AOT, so build it without `-Pnative`, as a JVM image:
+
+[source,shell]
+----
+mvn -pl ':kafka-configmap-app' -am clean install -DskipTests -DskipITs
+----
+
+Delete the cached tars:
+
+[source,shell]
+----
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+----
+
+Run the test:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':kafka-configmap-test-app' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/ConfigurationWatcherBusKafkaIT.java'
+----
+
+== Round 4: watcher with RabbitMQ
+
+Build the watcher:
+
+[source,shell]
+----
+mvn -pl ':spring-cloud-kubernetes-configuration-watcher' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false -Dspring.profiles.active=bus-amqp'
+----
+
+Build the test application. It is not set up for AOT, so build it without `-Pnative`, as a JVM image:
+
+[source,shell]
+----
+mvn -pl ':rabbitmq-secret-app' -am clean install -DskipTests -DskipITs
+----
+
+Delete the cached tars:
+
+[source,shell]
+----
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+----
+
+Run the test:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':rabbitmq-secret-test-app' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-Dspring-boot.aot.skip=true' '-DtestsToRun=**/ConfigurationWatcherBusAmqpIT.java'
+----
+
+== Plain JVM tests
+
+These 14 test classes run the code under test in the test JVM. They need none of the images above and do not test a native image. Status: not run yet.
+
+Catalog watcher:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-catalog-watcher' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+----
+
+Discovery:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-discovery' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+----
+
+Leader election:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-leader-election' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+----
+
+Reload:
+
+[source,shell]
+----
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+mvn -pl ':spring-cloud-kubernetes-k8s-client-reload' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/K8sClientConfigMapLabelEventTriggeredIT.java'
+----
