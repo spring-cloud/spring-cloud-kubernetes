@@ -4,6 +4,20 @@ Native Image support in Spring Cloud Kubernetes is a preview and is subject to c
 
 To run the integration tests against native images, see `spring-cloud-kubernetes-integration-tests/native-tests.adoc` in the repository.
 
+== Building Your Own Application
+
+To build a native image of an application that uses the Kubernetes Java client starters, set the cloud platform for AOT processing:
+
+[source,shell]
+----
+mvn clean spring-boot:build-image -Pnative \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.main.cloud-platform=KUBERNETES'
+----
+
+Spring decides which beans exist at build time, and the build machine is usually not running in Kubernetes. Without this setting, the build succeeds, but the Spring Cloud Kubernetes beans are missing from the image.
+
+If you already set `spring-boot.aot.jvmArguments`, add this property to the same value, separated by a space.
+
 == Configuration Watcher
 
 A native image build has two relevant steps: Spring AOT processes the application first, then GraalVM Native Image compiles the AOT output into an executable. During AOT processing, Spring evaluates conditions such as `@ConditionalOnProperty` and generates the bean definitions that will be compiled into the image. A property used by one of these conditions must be set when AOT runs; otherwise, a bean omitted at that point cannot be added when the native image starts.
