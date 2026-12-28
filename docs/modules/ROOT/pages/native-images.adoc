@@ -41,7 +41,7 @@ mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuratio
 
 == Running Integration Tests with AOT
 
-See xref:kubernetes-client-integration-tests.adoc[Kubernetes Client Integration Tests] for image requirements, test commands and the local image cache.
+See `spring-cloud-kubernetes-integration-tests/native-tests.adoc` in the repository for image requirements, test commands and the local image cache.
 
 Run the following command from the repository root to build and test the Configuration Watcher integration-test module with the native profile:
 

@@ -18,7 +18,6 @@
 * xref:service-registry.adoc[]
 * xref:spring-cloud-kubernetes-configuration-watcher.adoc[]
 * xref:native-images.adoc[AOT and Native Images (Preview)]
-* xref:kubernetes-client-integration-tests.adoc[Kubernetes Client Integration Tests]
 * xref:spring-cloud-kubernetes-configserver.adoc[]
 * xref:spring-cloud-kubernetes-discoveryserver.adoc[]
 * xref:examples.adoc[]
