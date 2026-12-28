@@ -138,8 +138,12 @@ public class SourceDataEntriesProcessor extends ConfigMapPropertySource {
 			for (Map.Entry<String, String> entry : rawData.entrySet()) {
 				String key = entry.getKey();
 				if (ENDS_IN_EXTENSION.test(key)) {
-					String withoutExtension = key.split("\\.", 2)[0];
+					String withoutExtension = key.substring(0, key.lastIndexOf('.'));
 					int index = orderedFileNames.indexOf(withoutExtension);
+					if (index < 0) {
+						// keep matching on the part before the first dot, as before
+						index = orderedFileNames.indexOf(key.split("\\.", 2)[0]);
+					}
 					if (index >= 0) {
 						weightedEntries.add(new WeightedEntry(entry, index));
 					}
