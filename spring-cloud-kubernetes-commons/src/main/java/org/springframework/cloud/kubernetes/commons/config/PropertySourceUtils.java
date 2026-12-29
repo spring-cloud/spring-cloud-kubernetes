@@ -16,8 +16,8 @@
 
 package org.springframework.cloud.kubernetes.commons.config;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.Properties;
@@ -52,7 +52,7 @@ public final class PropertySourceUtils {
 	public static final Function<String, Properties> KEY_VALUE_TO_PROPERTIES = s -> {
 		Properties properties = new Properties();
 		try {
-			properties.load(new ByteArrayInputStream(s.getBytes()));
+			properties.load(new StringReader(s));
 			return properties;
 		}
 		catch (IOException e) {
