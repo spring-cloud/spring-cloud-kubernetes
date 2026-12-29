@@ -55,6 +55,36 @@ class SourceDataEntriesProcessorTests {
 		Assertions.assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of("key", "value"));
 	}
 
+	@Test
+	void testSinglePropertiesNonAsciiCharacters() {
+
+		Map<String, Object> result = SourceDataEntriesProcessor
+			.processAllEntries(Map.of("one.properties", "key=Caf\u00e9 \u6771\u4eac"), new MockEnvironment());
+
+		Assertions.assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of("key", "Caf\u00e9 \u6771\u4eac"));
+	}
+
+	/**
+	 * <pre>
+	 *	- two properties present, one is a properties file.
+	 *	- characters outside ASCII are kept, both literal and unicode escaped ones.
+	 * </pre>
+	 */
+	@Test
+	void twoEntriesPropertiesFileWithNonAsciiCharacters() {
+
+		Map.Entry<String, String> one = Map.entry("one", "1");
+		Map.Entry<String, String> application = Map.entry("application.properties",
+				"literal=Caf\u00e9 \u6771\u4eac\nescaped=Caf\\u00e9");
+		Map<String, String> map = Map.ofEntries(one, application);
+
+		Map<String, Object> result = SourceDataEntriesProcessor.processAllEntries(map, new MockEnvironment());
+
+		Assertions.assertThat(result)
+			.containsExactlyInAnyOrderEntriesOf(
+					Map.of("one", "1", "literal", "Caf\u00e9 \u6771\u4eac", "escaped", "Caf\u00e9"));
+	}
+
 	/**
 	 * <pre>
 	 *	two properties present, none are file treated
