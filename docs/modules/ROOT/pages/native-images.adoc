@@ -2,7 +2,7 @@
 
 Native Image support in Spring Cloud Kubernetes is a preview and is subject to change in subsequent releases, including breaking changes. This page describes the current support.
 
-To run the integration tests against native images, see `spring-cloud-kubernetes-integration-tests/native-tests.adoc` in the repository.
+To run the integration tests against native images, see `spring-cloud-kubernetes-integration-tests/README.md` in the repository.
 
 == Building Your Own Application
 
