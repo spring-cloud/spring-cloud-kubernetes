@@ -57,6 +57,7 @@ import org.springframework.cloud.kubernetes.commons.discovery.KubernetesDiscover
 
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class KubernetesClientInformerDiscoveryClientTests {
 
@@ -597,6 +598,47 @@ class KubernetesClientInformerDiscoveryClientTests {
 				properties, CORE_V1_API, x -> true);
 
 		assertThat(discoveryClient.getOrder()).isEqualTo(57);
+	}
+
+	/**
+	 * the state of the endpoints during a rolling update that changes the port number,
+	 * but not its name.
+	 */
+	@Test
+	void testSamePortNameWithDifferentNumbersInSubsets() {
+		V1Endpoints endpoints = new V1Endpoints()
+			.metadata(new V1ObjectMeta().name("test-svc-1").namespace("namespace1"))
+			.addSubsetsItem(new V1EndpointSubset().addPortsItem(new CoreV1EndpointPort().name("http").port(9090))
+				.addAddressesItem(new V1EndpointAddress().ip("1.1.1.1")))
+			.addSubsetsItem(new V1EndpointSubset().addPortsItem(new CoreV1EndpointPort().name("http").port(8080))
+				.addAddressesItem(new V1EndpointAddress().ip("2.2.2.2")));
+
+		KubernetesClientInformerDiscoveryClient discoveryClient = new KubernetesClientInformerDiscoveryClient(
+				List.of(SHARED_INFORMER_FACTORY), List.of(setupServiceLister(SERVICE_1)),
+				List.of(setupEndpointsLister(endpoints)), null, null, ALL_NAMESPACES, CORE_V1_API, x -> true);
+
+		assertThat(discoveryClient.getInstances("test-svc-1"))
+			.extracting(ServiceInstance::getHost, ServiceInstance::getPort, x -> x.getMetadata().get("port.http"))
+			.containsExactlyInAnyOrder(tuple("1.1.1.1", 9090, "9090"), tuple("2.2.2.2", 8080, "8080"));
+	}
+
+	@Test
+	void testDifferentPortNamesInSubsets() {
+		V1Endpoints endpoints = new V1Endpoints()
+			.metadata(new V1ObjectMeta().name("test-svc-1").namespace("namespace1"))
+			.addSubsetsItem(new V1EndpointSubset().addPortsItem(new CoreV1EndpointPort().name("http").port(8080))
+				.addAddressesItem(new V1EndpointAddress().ip("1.1.1.1")))
+			.addSubsetsItem(new V1EndpointSubset().addPortsItem(new CoreV1EndpointPort().name("https").port(8443))
+				.addAddressesItem(new V1EndpointAddress().ip("2.2.2.2")));
+
+		KubernetesClientInformerDiscoveryClient discoveryClient = new KubernetesClientInformerDiscoveryClient(
+				List.of(SHARED_INFORMER_FACTORY), List.of(setupServiceLister(SERVICE_1)),
+				List.of(setupEndpointsLister(endpoints)), null, null, ALL_NAMESPACES, CORE_V1_API, x -> true);
+
+		// all instances have the ports from all the subsets in their metadata
+		assertThat(discoveryClient.getInstances("test-svc-1")).hasSize(2)
+			.allSatisfy(x -> assertThat(x.getMetadata()).containsEntry("port.http", "8080")
+				.containsEntry("port.https", "8443"));
 	}
 
 	private Lister<V1Service> setupServiceLister(V1Service... services) {

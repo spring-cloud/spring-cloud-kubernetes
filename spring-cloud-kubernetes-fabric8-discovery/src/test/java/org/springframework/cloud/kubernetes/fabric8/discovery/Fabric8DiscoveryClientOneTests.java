@@ -41,6 +41,7 @@ import org.springframework.cloud.kubernetes.commons.discovery.KubernetesServiceI
 import org.springframework.cloud.kubernetes.commons.discovery.SelectiveNamespaces;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.cloud.kubernetes.commons.discovery.KubernetesDiscoveryProperties.Metadata;
 
 @EnableKubernetesMockClient(crud = true, https = false)
@@ -106,6 +107,75 @@ class Fabric8DiscoveryClientOneTests extends Fabric8DiscoveryClientBase {
 			.hasSize(1)
 			.filteredOn(s -> s.getInstanceId().equals("10"))
 			.hasSize(1);
+	}
+
+	/**
+	 * the state of the endpoints during a rolling update that changes the port number,
+	 * but not its name.
+	 */
+	@Test
+	void getInstancesSamePortNameWithDifferentNumbersInSubsets() {
+		Endpoints endpoints = new EndpointsBuilder().withNewMetadata()
+			.withName("endpoint")
+			.withNamespace("test")
+			.endMetadata()
+			.addNewSubset()
+			.addNewAddress()
+			.withIp("ip1")
+			.endAddress()
+			.addNewPort("http", "http", 9090, "TCP")
+			.endSubset()
+			.addNewSubset()
+			.addNewAddress()
+			.withIp("ip2")
+			.endAddress()
+			.addNewPort("http", "http", 8080, "TCP")
+			.endSubset()
+			.build();
+		mockClient.endpoints().inNamespace("test").resource(endpoints).create();
+
+		Service service = service("test", "endpoint", Map.of(), Map.of(), Map.of());
+		mockClient.services().inNamespace("test").resource(service).create();
+
+		DiscoveryClient discoveryClient = fabric8DiscoveryClient(KubernetesDiscoveryProperties.DEFAULT,
+				new SelectiveNamespaces(List.of("test")), mockClient);
+
+		assertThat(discoveryClient.getInstances("endpoint"))
+			.extracting(ServiceInstance::getHost, ServiceInstance::getPort, x -> x.getMetadata().get("port.http"))
+			.containsExactlyInAnyOrder(tuple("ip1", 9090, "9090"), tuple("ip2", 8080, "8080"));
+	}
+
+	@Test
+	void getInstancesDifferentPortNamesInSubsets() {
+		Endpoints endpoints = new EndpointsBuilder().withNewMetadata()
+			.withName("endpoint")
+			.withNamespace("test")
+			.endMetadata()
+			.addNewSubset()
+			.addNewAddress()
+			.withIp("ip1")
+			.endAddress()
+			.addNewPort("http", "http", 8080, "TCP")
+			.endSubset()
+			.addNewSubset()
+			.addNewAddress()
+			.withIp("ip2")
+			.endAddress()
+			.addNewPort("https", "https", 8443, "TCP")
+			.endSubset()
+			.build();
+		mockClient.endpoints().inNamespace("test").resource(endpoints).create();
+
+		Service service = service("test", "endpoint", Map.of(), Map.of(), Map.of());
+		mockClient.services().inNamespace("test").resource(service).create();
+
+		DiscoveryClient discoveryClient = fabric8DiscoveryClient(KubernetesDiscoveryProperties.DEFAULT,
+				new SelectiveNamespaces(List.of("test")), mockClient);
+
+		// all instances have the ports from all the subsets in their metadata
+		assertThat(discoveryClient.getInstances("endpoint")).hasSize(2)
+			.allSatisfy(x -> assertThat(x.getMetadata()).containsEntry("port.http", "8080")
+				.containsEntry("port.https", "8443"));
 	}
 
 	@Test

@@ -93,14 +93,16 @@ final class KubernetesClientDiscoveryClientUtils {
 	}
 
 	/**
-	 * a service is allowed to have a single port defined without a name.
+	 * a service is allowed to have a single port defined without a name. During a rolling
+	 * update that changes a port number, subsets can have the same port name with
+	 * different numbers. In such a case, the first one is used.
 	 */
 	static Map<String, Integer> endpointSubsetsPortData(List<V1EndpointSubset> endpointSubsets) {
 		return endpointSubsets.stream()
 			.flatMap(endpointSubset -> Optional.ofNullable(endpointSubset.getPorts()).orElse(List.of()).stream())
 			.collect(Collectors.toMap(
 					endpointPort -> hasText(endpointPort.getName()) ? endpointPort.getName() : UNSET_PORT_NAME,
-					CoreV1EndpointPort::getPort));
+					CoreV1EndpointPort::getPort, (first, second) -> first));
 	}
 
 	static List<V1EndpointAddress> addresses(V1EndpointSubset endpointSubset,
