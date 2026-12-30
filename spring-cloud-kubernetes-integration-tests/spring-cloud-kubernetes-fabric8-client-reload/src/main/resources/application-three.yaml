@@ -1,8 +1,16 @@
 spring:
   application:
     name: event-reload
+  config:
+    import: "kubernetes:"
   cloud:
     kubernetes:
+      config:
+        sources:
+          - namespace: right
+            name: right-configmap
+          - namespace: right
+            name: right-configmap-with-label
       reload:
         enabled: true
         strategy: refresh
@@ -11,3 +19,7 @@ spring:
           - right
         monitoring-config-maps: true
         enable-reload-filtering: true
+
+  # Keep this in the application configuration so Config Data refresh can resolve kubernetes:.
+  main:
+    cloud-platform: kubernetes
