@@ -34,7 +34,6 @@ import org.springframework.cloud.kubernetes.commons.KubernetesNamespaceProvider;
 import org.springframework.cloud.kubernetes.commons.config.reload.ConfigReloadAutoConfiguration;
 import org.springframework.cloud.kubernetes.commons.config.reload.ConfigReloadProperties;
 import org.springframework.cloud.kubernetes.commons.config.reload.ConfigReloadPropertiesAutoConfiguration;
-import org.springframework.cloud.kubernetes.commons.config.reload.ConfigurationChangeDetector;
 import org.springframework.cloud.kubernetes.commons.config.reload.ConfigurationUpdateStrategy;
 import org.springframework.cloud.kubernetes.commons.config.reload.PollingConfigMapChangeDetector;
 import org.springframework.cloud.kubernetes.commons.config.reload.PollingSecretsChangeDetector;
@@ -80,7 +79,7 @@ public class Fabric8ConfigReloadAutoConfiguration {
 	@ConditionalOnConfigMapsReloadEnabled
 	@ConditionalOnBean(Fabric8ConfigMapPropertySourceLocator.class)
 	@Conditional(PollingReloadDetectionMode.class)
-	public ConfigurationChangeDetector configMapPropertyChangePollingWatcher(
+	public PollingConfigMapChangeDetector configMapPropertyChangePollingWatcher(
 			ConfigReloadProperties configReloadProperties, ConfigurationUpdateStrategy strategy,
 			Fabric8ConfigMapPropertySourceLocator fabric8ConfigMapPropertySourceLocator,
 			TaskSchedulerWrapper<TaskScheduler> taskSchedulerWrapper, AbstractEnvironment environment) {
@@ -101,7 +100,7 @@ public class Fabric8ConfigReloadAutoConfiguration {
 	@ConditionalOnSecretsReloadEnabled
 	@ConditionalOnBean(Fabric8SecretsPropertySourceLocator.class)
 	@Conditional(PollingReloadDetectionMode.class)
-	public ConfigurationChangeDetector secretsPropertyChangePollingWatcher(
+	public PollingSecretsChangeDetector secretsPropertyChangePollingWatcher(
 			ConfigReloadProperties configReloadProperties, ConfigurationUpdateStrategy strategy,
 			Fabric8SecretsPropertySourceLocator fabric8SecretsPropertySourceLocator,
 			TaskSchedulerWrapper<TaskScheduler> taskScheduler, AbstractEnvironment environment) {
@@ -122,7 +121,7 @@ public class Fabric8ConfigReloadAutoConfiguration {
 	@ConditionalOnConfigMapsReloadEnabled
 	@ConditionalOnBean(Fabric8ConfigMapPropertySourceLocator.class)
 	@Conditional(EventReloadDetectionMode.class)
-	public ConfigurationChangeDetector configMapPropertyChangeEventWatcher(
+	public Fabric8EventBasedConfigMapChangeDetector configMapPropertyChangeEventWatcher(
 			ConfigReloadProperties configReloadProperties, ConfigurationUpdateStrategy strategy,
 			Fabric8ConfigMapPropertySourceLocator fabric8ConfigMapPropertySourceLocator,
 			AbstractEnvironment environment, KubernetesClient kubernetesClient) {
@@ -142,8 +141,8 @@ public class Fabric8ConfigReloadAutoConfiguration {
 	@ConditionalOnSecretsReloadEnabled
 	@ConditionalOnBean(Fabric8SecretsPropertySourceLocator.class)
 	@Conditional(EventReloadDetectionMode.class)
-	public ConfigurationChangeDetector secretsPropertyChangeEventWatcher(ConfigReloadProperties configReloadProperties,
-			ConfigurationUpdateStrategy strategy,
+	public Fabric8EventBasedSecretsChangeDetector secretsPropertyChangeEventWatcher(
+			ConfigReloadProperties configReloadProperties, ConfigurationUpdateStrategy strategy,
 			Fabric8SecretsPropertySourceLocator fabric8SecretsPropertySourceLocator, AbstractEnvironment environment,
 			KubernetesClient kubernetesClient) {
 
