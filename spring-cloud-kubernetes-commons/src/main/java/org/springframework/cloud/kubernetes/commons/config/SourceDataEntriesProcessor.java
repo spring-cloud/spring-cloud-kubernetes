@@ -141,7 +141,10 @@ public class SourceDataEntriesProcessor extends ConfigMapPropertySource {
 					String withoutExtension = key.substring(0, key.lastIndexOf('.'));
 					int index = orderedFileNames.indexOf(withoutExtension);
 					if (index < 0) {
-						// keep matching on the part before the first dot, as before
+						// Previously, the name was always cut at the first dot. Fall back to that
+						// when the full name does not match, so that files loaded before this
+						// change are still loaded, for example "orders.old.yaml" for an
+						// application named "orders".
 						index = orderedFileNames.indexOf(key.split("\\.", 2)[0]);
 					}
 					if (index >= 0) {
