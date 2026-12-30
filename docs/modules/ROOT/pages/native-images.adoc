@@ -2,6 +2,22 @@
 
 Native Image support in Spring Cloud Kubernetes is a preview and is subject to change in subsequent releases, including breaking changes. This page describes the current support.
 
+To run the integration tests against native images, see `spring-cloud-kubernetes-integration-tests/README.md` in the repository.
+
+== Building Your Own Application
+
+To build a native image of an application that uses the Kubernetes Java client starters, set the cloud platform for AOT processing:
+
+[source,shell]
+----
+mvn clean spring-boot:build-image -Pnative \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.main.cloud-platform=KUBERNETES'
+----
+
+Spring decides which beans exist at build time, and the build machine is usually not running in Kubernetes. Without this setting, the build succeeds, but the Spring Cloud Kubernetes beans are missing from the image.
+
+If you already set `spring-boot.aot.jvmArguments`, add this property to the same value, separated by a space.
+
 == Configuration Watcher
 
 A native image build has two relevant steps: Spring AOT processes the application first, then GraalVM Native Image compiles the AOT output into an executable. During AOT processing, Spring evaluates conditions such as `@ConditionalOnProperty` and generates the bean definitions that will be compiled into the image. A property used by one of these conditions must be set when AOT runs; otherwise, a bean omitted at that point cannot be added when the native image starts.
@@ -28,6 +44,16 @@ The build-time sequence is:
 . GraalVM Native Image compiles those definitions into the native executable.
 
 The quotes keep the complete Maven property together in the shell. This is a build-time setting for the AOT-generated bean graph; a Kubernetes environment variable set at runtime cannot add a detector that was left out during AOT processing.
+
+To use Kafka or RabbitMQ for refresh notifications, activate the `bus-kafka` or `bus-amqp` profile, respectively, during AOT processing. This selects `BusRefreshTrigger` instead of `HttpRefreshTrigger` when Spring generates the bean definitions. Activate the same profile in the deployed watcher as well.
+
+[source,shell]
+----
+mvn -pl spring-cloud-kubernetes-controllers/spring-cloud-kubernetes-configuration-watcher \
+    -am clean install -Pnative -DskipITs -DskipTests \
+    -Dspring-boot.build-image.cleanCache=true \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.profiles.active=bus-kafka -Dspring.cloud.kubernetes.secrets.enabled=true'
+----
 
 Another example is enabling HA for Configuration Watcher. Its HA auto-configuration is conditional on `spring.cloud.kubernetes.configuration.watcher.ha.enabled`, so that property must also be set while `process-aot` runs. Add it to the same `spring-boot.aot.jvmArguments` value:
 
