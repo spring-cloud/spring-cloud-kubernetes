@@ -34,7 +34,7 @@
 	<properties>
 		<kubernetes-fabric8-client.version>8.0.0</kubernetes-fabric8-client.version>
 		<kubernetes-native-client.version>27.0.1</kubernetes-native-client.version>
-		<wiremock.version>3.13.2</wiremock.version>
+		<wiremock.version>3.13.3</wiremock.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
