@@ -1,13 +1,14 @@
-# Running the Kubernetes Client Integration Tests with Native Images
+# Running the Integration Tests with Native Images
 
-How to build the controller images as native images and run every `k8s-client` integration test.
+How to build the images as native images and run the `k8s-client` and `fabric8` integration tests.
+The `k8s-client` tests need [four rounds](#there-are-four-rounds-of-tests-that-need-to-run), the native `fabric8` tests have [their own section](#fabric8-tests).
 Run everything from the repository root.
 
 ## How the tests run
 
 The test code runs on the host, against a K3s cluster started through Testcontainers. The controllers and test applications run as pods in that cluster.
 
-`@NativeClientIntegrationTest` prepares the cluster for a test: namespaces, RBAC, images, and services such as WireMock, BusyBox, Kafka and RabbitMQ. When the test asks for them, it also deploys Configuration Watcher and Discovery Server.
+`@NativeClientIntegrationTest` prepares the cluster for a test: namespaces, RBAC, images, and services such as WireMock, BusyBox, Kafka and RabbitMQ. When the test asks for them, it also deploys Configuration Watcher and Discovery Server. `@Fabric8ClientIntegrationTest` does the same job for the `fabric8` tests: namespaces, RBAC, images, WireMock, BusyBox, Istio and Configuration Watcher.
 
 Use `-DtestsToRun` to choose the tests: `'-DtestsToRun=**/*IT.java'` runs every integration test in the module, and a class name instead of `*IT` runs only that one.
 
@@ -17,6 +18,7 @@ Properties and profiles that decide which beans exist must be set when the nativ
 
 ## Before you start
 
+* **Docker must be running.** It is needed both to build the images and to run K3s.
 * **Delete the cached tars after every image build.** The tests save each image as a tar in the Java temporary directory and reuse it, even after the image is rebuilt.
 
 For example:
@@ -25,6 +27,16 @@ For example:
 find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
 docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
 ```
+
+The second command removes every container created from that K3s image, so that the next test does not reuse a cluster that still has the old image. If there are none, `docker rm` may complain about missing arguments, which is fine.
+
+* **Check that the image is native.** Most of the tests that deploy an image also pass with a plain JVM image, so a test that passes does not prove that a native image was used:
+
+```shell
+docker inspect springcloud/spring-cloud-kubernetes-fabric8-native-image:5.1.2-SNAPSHOT | grep -c 'paketo-buildpacks/native-image'
+```
+
+`1` or more means that the image is native, `0` means that it is a JVM image (usually because `-Pnative` was missing from the build). Replace the image name with the one you want to check, and search for the full `paketo-buildpacks/native-image`, because `native-image` alone is also part of a module name.
 
 ## Round 1: default images
 
@@ -142,30 +154,56 @@ Run the test:
 mvn -pl ':rabbitmq-secret-test-app' -am verify -Pnative '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/ConfigurationWatcherBusAmqpIT.java'
 ```
 
-## Plain JVM tests
+## Fabric8 tests
 
-These test classes run the code under test in the test JVM. They need none of the images above and do not test a native image.
+Two test classes run against a native `fabric8` image. Each one needs its own images.
 
-Catalog watcher:
+### Reload, discovery and leader election
+
+Everything this application needs at build time is already in its `application.yaml`, so there is no `spring-boot.aot.jvmArguments` here.
+
+Build the test application:
 
 ```shell
-mvn -pl ':spring-cloud-kubernetes-k8s-client-catalog-watcher' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+mvn -pl ':spring-cloud-kubernetes-fabric8-native-image' -am clean install -Pnative -DskipTests -DskipITs
 ```
 
-Discovery:
+Delete the cached tars and the old K3s container:
 
 ```shell
-mvn -pl ':spring-cloud-kubernetes-k8s-client-discovery' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
 ```
 
-Leader election:
+Run the test:
 
 ```shell
-mvn -pl ':spring-cloud-kubernetes-k8s-client-leader-election' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/*IT.java'
+mvn -pl ':spring-cloud-kubernetes-fabric8-native-image' verify -Pnative '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/Fabric8NativeImageIT.java'
 ```
 
-Reload:
+### Mounted ConfigMap and Configuration Watcher
+
+Build the watcher. The one from [Round 1](#round-1-default-images) is fine too, but not the ones from the other rounds:
 
 ```shell
-mvn -pl ':spring-cloud-kubernetes-k8s-client-reload' -am verify '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/K8sClientConfigMapLabelEventTriggeredIT.java'
+mvn -pl ':spring-cloud-kubernetes-configuration-watcher' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.cloud.refresh.enabled=false'
+```
+
+Build the `reload` test application. The profile must be the one that the test sets on the pod:
+
+```shell
+mvn -pl ':spring-cloud-kubernetes-fabric8-client-reload' -am clean install -Pnative -DskipTests -DskipITs '-Dspring-boot.aot.jvmArguments=-Dspring.cloud.kubernetes.secrets.enabled=true -Dspring.profiles.active=configtree'
+```
+
+Delete the cached tars and the old K3s container:
+
+```shell
+find "$TMPDIR" -maxdepth 1 -name '*:5.1.2-SNAPSHOT.tar' -print -delete
+docker ps -aq --filter 'ancestor=rancher/k3s:v1.35.4-k3s1' | xargs docker rm -f
+```
+
+Run the test:
+
+```shell
+mvn -pl ':spring-cloud-kubernetes-fabric8-client-reload' verify -Pnative '-Dspring-boot.build-image.skip=true' '-DtestsToRun=**/Fabric8ConfigMapConfigTreeIT.java'
 ```
