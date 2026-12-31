@@ -188,4 +188,65 @@ class SourceDataEntriesProcessorTests {
 			.containsExactlyInAnyOrderEntriesOf(Map.of("one", "1", "name", "jacket", "color", "black", "fit", "sport"));
 	}
 
+	/**
+	 * <pre>
+	 *	- "spring.application.name" has a dot in it
+	 *	- only the file that matches the entire name is taken
+	 * </pre>
+	 */
+	@Test
+	void applicationNameWithDot() {
+
+		Map.Entry<String, String> orders = Map.entry("orders.api.properties", "timeout=30");
+		Map.Entry<String, String> payments = Map.entry("payments.properties", "timeout=99");
+		Map<String, String> map = Map.ofEntries(orders, payments);
+
+		MockEnvironment env = new MockEnvironment();
+		env.setProperty("spring.application.name", "orders.api");
+		Map<String, Object> result = SourceDataEntriesProcessor.processAllEntries(map, env);
+
+		Assertions.assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of("timeout", "30"));
+	}
+
+	/**
+	 * <pre>
+	 *	- active profile has a dot in it
+	 *	- both the application file and the profile file are taken
+	 * </pre>
+	 */
+	@Test
+	void profileNameWithDot() {
+
+		Map.Entry<String, String> orders = Map.entry("orders.yaml", "color: blue");
+		Map.Entry<String, String> ordersProfile = Map.entry("orders-v1.2.yaml", "fit: sport");
+		Map<String, String> map = Map.ofEntries(orders, ordersProfile);
+
+		MockEnvironment env = new MockEnvironment();
+		env.setProperty("spring.application.name", "orders");
+		env.setActiveProfiles("v1.2");
+		Map<String, Object> result = SourceDataEntriesProcessor.processAllEntries(map, env);
+
+		Assertions.assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of("color", "blue", "fit", "sport"));
+	}
+
+	/**
+	 * <pre>
+	 *	- file name has an extra dot, "spring.application.name" does not
+	 *	- file is still taken, since the part before the first dot matches
+	 * </pre>
+	 */
+	@Test
+	void fileNameWithExtraDotIsStillTaken() {
+
+		Map.Entry<String, String> one = Map.entry("one", "1");
+		Map.Entry<String, String> ordersOld = Map.entry("orders.old.yaml", "color: blue");
+		Map<String, String> map = Map.ofEntries(one, ordersOld);
+
+		MockEnvironment env = new MockEnvironment();
+		env.setProperty("spring.application.name", "orders");
+		Map<String, Object> result = SourceDataEntriesProcessor.processAllEntries(map, env);
+
+		Assertions.assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of("one", "1", "color", "blue"));
+	}
+
 }

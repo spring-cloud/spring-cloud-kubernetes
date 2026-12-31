@@ -100,5 +100,8 @@
 		<module>spring-cloud-kubernetes-fabric8-leader-election</module>
 		<module>spring-cloud-kubernetes-k8s-client-leader-election</module>
 
+		<!-- reload, discovery and leader election in a single app, meant to be run as a native image -->
+		<module>spring-cloud-kubernetes-fabric8-native-image</module>
+
 	</modules>
 </project>

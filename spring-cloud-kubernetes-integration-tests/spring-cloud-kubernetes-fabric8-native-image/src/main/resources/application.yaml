@@ -1,0 +1,26 @@
+# These must stay here, and not in a profile or in the deployment manifest: AOT processing
+# decides at build time what beans are present, based on the properties it sees at that point.
+spring:
+  application:
+    name: fabric8-native-image
+  config:
+    import: "kubernetes:"
+  main:
+    cloud-platform: kubernetes
+  cloud:
+    kubernetes:
+      reload:
+        enabled: true
+        monitoring-config-maps: true
+        strategy: refresh
+        mode: event
+      leader:
+        election:
+          enabled: true
+          lock-name: fabric8-native-image-lock
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info"
