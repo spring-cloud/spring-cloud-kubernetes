@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fabric8-native-image
+  namespace: default
+data:
+  application.properties: |
+    app.message=initial
