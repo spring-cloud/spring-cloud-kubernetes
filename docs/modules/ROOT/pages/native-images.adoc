@@ -18,6 +18,40 @@ Spring decides which beans exist at build time, and the build machine is usually
 
 If you already set `spring-boot.aot.jvmArguments`, add this property to the same value, separated by a space.
 
+=== Fabric8 Client
+
+The build works the same way for an application that uses the Fabric8 client starters. The runtime hints that the Fabric8 client needs are part of Spring Cloud Kubernetes, so you do not have to register any for it.
+
+If the application imports its configuration with `spring.config.import: "kubernetes:"`, that import is also processed during AOT, on the build machine. Set the client namespace too, because there might be none to detect there:
+
+[source,shell]
+----
+mvn clean spring-boot:build-image -Pnative \
+    '-Dspring-boot.aot.jvmArguments=-Dspring.main.cloud-platform=KUBERNETES -Dspring.cloud.kubernetes.client.namespace=default'
+----
+
+Both properties are needed only for AOT processing. In the cluster, the platform and the namespace are detected as usual.
+
+Reload and leader election are disabled by default, so enable them where AOT processing can see it. The simplest place is the `application.yaml` that is packaged with the application:
+
+[source,yaml]
+----
+spring:
+  application:
+    name: my-app
+  config:
+    import: "kubernetes:"
+  cloud:
+    kubernetes:
+      reload:
+        enabled: true
+      leader:
+        election:
+          enabled: true
+----
+
+If you set them in a profile, activate that profile during AOT processing, with `-Dspring.profiles.active` in `spring-boot.aot.jvmArguments`, and in the deployed application. Setting them only as environment variables on the pod has no effect, because the beans are already missing from the image. The same is true for `spring.config.import`: without it at build time, the beans that watch the ConfigMaps are not created.
+
 == Configuration Watcher
 
 A native image build has two relevant steps: Spring AOT processes the application first, then GraalVM Native Image compiles the AOT output into an executable. During AOT processing, Spring evaluates conditions such as `@ConditionalOnProperty` and generates the bean definitions that will be compiled into the image. A property used by one of these conditions must be set when AOT runs; otherwise, a bean omitted at that point cannot be added when the native image starts.
