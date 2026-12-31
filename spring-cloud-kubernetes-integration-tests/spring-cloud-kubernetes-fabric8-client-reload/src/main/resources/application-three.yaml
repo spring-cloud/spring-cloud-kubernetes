@@ -18,7 +18,8 @@ spring:
         namespaces:
           - right
         monitoring-config-maps: true
-        enable-reload-filtering: true
+        config-maps-labels:
+          spring.cloud.kubernetes.config.informer.enabled : "true"
 
   # Keep this in the application configuration so Config Data refresh can resolve kubernetes:.
   main:
