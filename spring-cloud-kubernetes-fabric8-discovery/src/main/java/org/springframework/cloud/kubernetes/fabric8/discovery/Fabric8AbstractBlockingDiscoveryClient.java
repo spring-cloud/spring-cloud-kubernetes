@@ -196,15 +196,13 @@ abstract class Fabric8AbstractBlockingDiscoveryClient implements DiscoveryClient
 				LOG.debug(() -> "serviceId : " + serviceId + " does not have any subsets");
 			}
 			else {
-				Map<String, Integer> portsData = endpointSubsetsPortData(subsets);
-				Map<String, String> serviceInstanceMetadata = serviceInstanceMetadata(portsData, k8sServiceMetadata,
-						properties);
-
 				for (EndpointSubset endpointSubset : subsets) {
 
 					Map<String, Integer> endpointsPortData = endpointSubsetsPortData(List.of(endpointSubset));
 					ServicePortNameAndNumber portData = endpointsPort(endpointsPortData, k8sServiceMetadata,
 							properties);
+					Map<String, String> serviceInstanceMetadata = serviceInstanceMetadata(endpointsPortData,
+							k8sServiceMetadata, properties);
 
 					List<EndpointAddress> addresses = addresses(endpointSubset, properties);
 					for (EndpointAddress endpointAddress : addresses) {
