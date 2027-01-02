@@ -17,7 +17,6 @@
 package org.springframework.cloud.kubernetes.client.discovery;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -192,20 +191,13 @@ abstract class KubernetesClientBlockingAbstractInformerDiscoveryClient implement
 				LOG.debug(() -> "serviceId : " + serviceId + " does not have any subsets");
 			}
 			else {
-				Map<String, Integer> allPortsData = endpointSubsetsPortData(subsets);
-
 				for (V1EndpointSubset endpointSubset : subsets) {
 
 					Map<String, Integer> endpointsPortData = endpointSubsetsPortData(List.of(endpointSubset));
 					ServicePortNameAndNumber portData = endpointsPort(endpointsPortData, k8sServiceMetadata,
 							properties);
-
-					// if the same port name exists in more than one subset, the metadata
-					// must have the port number of the subset this instance belongs to
-					Map<String, Integer> portsData = new HashMap<>(allPortsData);
-					portsData.putAll(endpointsPortData);
-					Map<String, String> serviceInstanceMetadata = serviceInstanceMetadata(portsData, k8sServiceMetadata,
-							properties);
+					Map<String, String> serviceInstanceMetadata = serviceInstanceMetadata(endpointsPortData,
+							k8sServiceMetadata, properties);
 
 					List<V1EndpointAddress> addresses = addresses(endpointSubset, properties);
 					for (V1EndpointAddress endpointAddress : addresses) {

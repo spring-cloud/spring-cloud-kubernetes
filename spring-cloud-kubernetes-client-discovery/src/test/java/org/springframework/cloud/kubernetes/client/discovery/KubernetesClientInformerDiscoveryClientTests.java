@@ -635,10 +635,11 @@ class KubernetesClientInformerDiscoveryClientTests {
 				List.of(SHARED_INFORMER_FACTORY), List.of(setupServiceLister(SERVICE_1)),
 				List.of(setupEndpointsLister(endpoints)), null, null, ALL_NAMESPACES, CORE_V1_API, x -> true);
 
-		// all instances have the ports from all the subsets in their metadata
-		assertThat(discoveryClient.getInstances("test-svc-1")).hasSize(2)
-			.allSatisfy(x -> assertThat(x.getMetadata()).containsEntry("port.http", "8080")
-				.containsEntry("port.https", "8443"));
+		// every instance has only the ports of its own subset in the metadata
+		assertThat(discoveryClient.getInstances("test-svc-1"))
+			.extracting(ServiceInstance::getHost, x -> x.getMetadata().get("port.http"),
+					x -> x.getMetadata().get("port.https"))
+			.containsExactlyInAnyOrder(tuple("1.1.1.1", "8080", null), tuple("2.2.2.2", null, "8443"));
 	}
 
 	private Lister<V1Service> setupServiceLister(V1Service... services) {

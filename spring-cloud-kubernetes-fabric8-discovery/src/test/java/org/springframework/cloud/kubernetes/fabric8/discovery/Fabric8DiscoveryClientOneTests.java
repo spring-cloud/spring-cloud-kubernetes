@@ -172,10 +172,11 @@ class Fabric8DiscoveryClientOneTests extends Fabric8DiscoveryClientBase {
 		DiscoveryClient discoveryClient = fabric8DiscoveryClient(KubernetesDiscoveryProperties.DEFAULT,
 				new SelectiveNamespaces(List.of("test")), mockClient);
 
-		// all instances have the ports from all the subsets in their metadata
-		assertThat(discoveryClient.getInstances("endpoint")).hasSize(2)
-			.allSatisfy(x -> assertThat(x.getMetadata()).containsEntry("port.http", "8080")
-				.containsEntry("port.https", "8443"));
+		// every instance has only the ports of its own subset in the metadata
+		assertThat(discoveryClient.getInstances("endpoint"))
+			.extracting(ServiceInstance::getHost, x -> x.getMetadata().get("port.http"),
+					x -> x.getMetadata().get("port.https"))
+			.containsExactlyInAnyOrder(tuple("ip1", "8080", null), tuple("ip2", null, "8443"));
 	}
 
 	@Test

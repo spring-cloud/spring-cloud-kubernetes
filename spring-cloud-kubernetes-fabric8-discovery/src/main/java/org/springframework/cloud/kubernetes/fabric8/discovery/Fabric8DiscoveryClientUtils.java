@@ -96,16 +96,14 @@ final class Fabric8DiscoveryClientUtils {
 	}
 
 	/**
-	 * a service is allowed to have a single port defined without a name. During a rolling
-	 * update that changes a port number, subsets can have the same port name with
-	 * different numbers. In such a case, the first one is used.
+	 * a service is allowed to have a single port defined without a name.
 	 */
 	static Map<String, Integer> endpointSubsetsPortData(List<EndpointSubset> endpointSubsets) {
 		return endpointSubsets.stream()
 			.flatMap(endpointSubset -> endpointSubset.getPorts().stream())
 			.collect(Collectors.toMap(
 					endpointPort -> hasText(endpointPort.getName()) ? endpointPort.getName() : UNSET_PORT_NAME,
-					EndpointPort::getPort, (first, second) -> first));
+					EndpointPort::getPort));
 	}
 
 	static SharedIndexInformer<Service> serviceSharedIndexInformer(String namespace, KubernetesClient kubernetesClient,
